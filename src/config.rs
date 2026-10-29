@@ -1,0 +1,274 @@
+//! Persistent configuration, identity and trust storage.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+
+use crate::model::{valid_device_type, DeviceInfo, DEFAULT_API_PORT, DEFAULT_UI_PORT};
+use crate::util::normalize_alias;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Settings {
+    pub alias: String,
+    pub device_type: String,
+    pub port: u16,
+    pub ui_port: u16,
+    pub download_dir: PathBuf,
+    pub auto_accept_trusted: bool,
+    pub open_folder_on_complete: bool,
+    pub discovery: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        let alias = hostname::get()
+            .ok()
+            .and_then(|h| h.into_string().ok())
+            .map(|h| normalize_alias(&h))
+            .unwrap_or_else(|| "LanToss 设备".to_string());
+        let download_dir = dirs::download_dir()
+            .or_else(dirs::home_dir)
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("LanToss");
+        Self {
+            alias,
+            device_type: "desktop".to_string(),
+            port: DEFAULT_API_PORT,
+            ui_port: DEFAULT_UI_PORT,
+            download_dir,
+            auto_accept_trusted: false,
+            open_folder_on_complete: false,
+            discovery: true,
+        }
+    }
+}
+
+impl Settings {
+    pub fn validate(mut self) -> Self {
+        self.alias = normalize_alias(&self.alias);
+        if !valid_device_type(&self.device_type) {
+            self.device_type = "desktop".to_string();
+        }
+        if self.port == 0 {
+            self.port = DEFAULT_API_PORT;
+        }
+        if self.ui_port == 0 {
+            self.ui_port = DEFAULT_UI_PORT;
+        }
+        if self.download_dir.as_os_str().is_empty() {
+            self.download_dir = std::env::current_dir()
+                .unwrap_or_else(|_| PathBuf::from("."))
+                .join("LanToss");
+        }
+        self
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Identity {
+    pub id: String,
+}
+
+impl Default for Identity {
+    fn default() -> Self {
+        Self {
+            id: uuid::Uuid::new_v4().to_string(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrustedEntry {
+    pub alias: String,
+    pub added_at: i64,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrustedStore {
+    #[serde(default)]
+    pub peers: BTreeMap<String, TrustedEntry>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedPeer {
+    pub info: DeviceInfo,
+    pub ip: String,
+    /// Older files only contained manually added peers, so default to true.
+    #[serde(default = "default_true")]
+    pub manual: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedPeers {
+    #[serde(default)]
+    pub peers: Vec<SavedPeer>,
+}
+
+#[derive(Clone, Debug)]
+pub struct AppPaths {
+    pub root: PathBuf,
+    pub cert_pem: PathBuf,
+    pub key_pem: PathBuf,
+    pub settings: PathBuf,
+    pub identity: PathBuf,
+    pub trusted: PathBuf,
+    pub history: PathBuf,
+    pub peers: PathBuf,
+}
+
+impl AppPaths {
+    pub fn discover(override_dir: Option<PathBuf>) -> Result<Self> {
+        let explicit =
+            override_dir.or_else(|| std::env::var_os("LANTOSS_CONFIG_DIR").map(PathBuf::from));
+        if let Some(root) = explicit {
+            prepare_root(&root).with_context(|| {
+                format!(
+                    "无法使用配置目录 {}；请用 --config-dir 指定一个可写目录",
+                    root.display()
+                )
+            })?;
+            return Ok(Self::at(root));
+        }
+
+        let primary = dirs::config_dir()
+            .map(|path| path.join("LanToss"))
+            .unwrap_or_else(|| PathBuf::from(".lantoss"));
+        match prepare_root(&primary) {
+            Ok(()) => Ok(Self::at(primary)),
+            Err(primary_err) => {
+                let fallback = std::env::current_dir()
+                    .unwrap_or_else(|_| PathBuf::from("."))
+                    .join(".lantoss");
+                if fallback == primary {
+                    return Err(primary_err
+                        .context("请用 --config-dir 指定一个可写目录，或设置 LANTOSS_CONFIG_DIR"));
+                }
+                match prepare_root(&fallback) {
+                    Ok(()) => {
+                        tracing::warn!(
+                            "默认配置目录 {} 不可用（{}），本次改用 {}",
+                            primary.display(),
+                            primary_err,
+                            fallback.display()
+                        );
+                        Ok(Self::at(fallback))
+                    }
+                    Err(fallback_err) => Err(fallback_err.context(format!(
+                        "默认配置目录 {} 不可写（{}），回退目录 {} 也不可用；请用 --config-dir 指定可写目录",
+                        primary.display(),
+                        primary_err,
+                        fallback.display()
+                    ))),
+                }
+            }
+        }
+    }
+
+    fn at(root: PathBuf) -> Self {
+        Self {
+            cert_pem: root.join("identity.crt.pem"),
+            key_pem: root.join("identity.key.pem"),
+            settings: root.join("settings.json"),
+            identity: root.join("identity.json"),
+            trusted: root.join("trusted.json"),
+            history: root.join("history.json"),
+            peers: root.join("peers.json"),
+            root,
+        }
+    }
+
+    pub fn load_settings(&self) -> Result<Settings> {
+        Ok(read_json::<Settings>(&self.settings)
+            .unwrap_or_default()
+            .validate())
+    }
+
+    pub fn save_settings(&self, settings: &Settings) -> Result<()> {
+        write_json_atomic(&self.settings, settings)
+    }
+
+    pub fn load_identity(&self) -> Result<Identity> {
+        if let Some(identity) = read_json::<Identity>(&self.identity) {
+            if uuid::Uuid::parse_str(&identity.id).is_ok() {
+                return Ok(identity);
+            }
+        }
+        let identity = Identity::default();
+        write_json_atomic(&self.identity, &identity)?;
+        Ok(identity)
+    }
+
+    pub fn load_trusted(&self) -> TrustedStore {
+        read_json(&self.trusted).unwrap_or_default()
+    }
+
+    pub fn save_trusted(&self, trusted: &TrustedStore) -> Result<()> {
+        write_json_atomic(&self.trusted, trusted)
+    }
+
+    pub fn load_saved_peers(&self) -> SavedPeers {
+        read_json(&self.peers).unwrap_or_default()
+    }
+
+    pub fn save_saved_peers(&self, peers: &SavedPeers) -> Result<()> {
+        write_json_atomic(&self.peers, peers)
+    }
+}
+
+fn prepare_root(root: &Path) -> Result<()> {
+    fs::create_dir_all(root).with_context(|| format!("无法创建配置目录 {}", root.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(root, fs::Permissions::from_mode(0o700));
+    }
+
+    // Creating the directory is not enough: an existing directory can be
+    // read-only, or a sandbox can deny writes to it. Probe with a tiny file so
+    // the caller can fall back before certificate/settings writes fail.
+    let probe = root.join(format!(
+        ".lantoss-write-probe-{}",
+        uuid::Uuid::new_v4().simple()
+    ));
+    let file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+        .with_context(|| format!("配置目录不可写 {}", root.display()))?;
+    drop(file);
+    let _ = fs::remove_file(&probe);
+    Ok(())
+}
+
+pub fn read_json<T: DeserializeOwned>(path: &Path) -> Option<T> {
+    let data = fs::read(path).ok()?;
+    serde_json::from_slice(&data).ok()
+}
+
+pub fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).with_context(|| format!("无法创建目录 {}", parent.display()))?;
+    }
+    let data = serde_json::to_vec_pretty(value)?;
+    let tmp = path.with_extension(format!(
+        "{}.{}.tmp",
+        path.extension().and_then(|s| s.to_str()).unwrap_or("json"),
+        uuid::Uuid::new_v4().simple()
+    ));
+    fs::write(&tmp, data).with_context(|| format!("无法写入 {}", tmp.display()))?;
+    fs::rename(&tmp, path).with_context(|| format!("无法替换 {}", path.display()))?;
+    Ok(())
+}

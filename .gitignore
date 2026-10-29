@@ -1,0 +1,22 @@
+# Rust
+/target
+
+# Build outputs and release assets
+/dist/
+*.apk
+*.zip
+*.log
+
+# Android
+/android/local.properties
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/app/src/main/jniLibs/**/*.so
+
+# IDE / OS noise
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

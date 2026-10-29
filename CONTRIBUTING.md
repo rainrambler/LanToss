@@ -1,0 +1,84 @@
+# Contributing to LanToss
+
+Thanks for taking the time to contribute.
+
+## Before you start
+
+- Search existing issues and pull requests.
+- For larger changes, open an issue first so the approach can be discussed.
+- Security issues must follow [SECURITY.md](SECURITY.md), not public issues.
+
+## Development setup
+
+Requirements:
+
+- Rust 1.95+ (stable)
+- A desktop OpenGL driver for native UI builds
+- Android SDK 36 / NDK 28 / JDK 17+ only if you work on the Android shell
+
+Build and run:
+
+```bash
+cargo build
+cargo run
+```
+
+Headless/Web build:
+
+```bash
+cargo run --no-default-features -- --web --no-open
+```
+
+## Checks
+
+Run these before opening a pull request:
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+Windows end-to-end transfer test:
+
+```powershell
+.\scripts\e2e.ps1
+```
+
+Android build:
+
+```powershell
+rustup target add aarch64-linux-android x86_64-linux-android
+.\android\build.ps1
+```
+
+## Code guidelines
+
+- Keep protocol and transfer logic in `src/`, not in the Android/Web shell.
+- Do not add a new dependency if the standard library or an existing dependency
+  can do the job cleanly.
+- Preserve streaming behavior: never read an entire file into memory.
+- Sanitize every peer-supplied path on the receiving side.
+- Add or update tests for protocol, path-safety and state-machine changes.
+- Keep user-facing strings in Chinese unless the area is already English.
+- Follow the existing black / white / gray / red visual language.
+
+## Protocol changes
+
+`lantoss/1` is intentionally small. If you change wire formats or endpoints:
+
+1. Update [docs/PROTOCOL.md](docs/PROTOCOL.md).
+2. Consider compatibility with existing peers.
+3. Add integration coverage in `tests/e2e.rs`.
+
+## Pull requests
+
+- Keep each PR focused.
+- Describe the problem, the approach and how it was tested.
+- Include screenshots for UI changes.
+- Update the README or docs when user-visible behavior changes.
+
+## License
+
+By submitting a contribution you agree that it is licensed under the MIT
+License, as described in [LICENSE](LICENSE).

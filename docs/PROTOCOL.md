@@ -1,0 +1,121 @@
+# LanToss protocol `lantoss/1`
+
+LanToss uses HTTPS with mutual TLS on port `53317`. There is no plaintext peer
+API and no cloud relay.
+
+## Identity
+
+Every installation creates a self-signed certificate and a stable device ID.
+The certificate fingerprint is the SHA-256 of the DER certificate, formatted as
+uppercase colon-separated hex.
+
+- First contact is trust-on-first-use (TOFU): the peer fingerprint is stored.
+- Later connections with a different fingerprint are rejected.
+- Client certificates are mandatory on every peer connection.
+- `lantoss/1` is intentionally not compatible with LocalSend or LANDrop.
+
+## Discovery
+
+Devices send a JSON packet to `239.255.77.77:53317` every two seconds:
+
+```json
+{
+  "magic": "lantoss/1",
+  "device": {
+    "id": "uuid",
+    "alias": "Studio Mac",
+    "deviceType": "desktop",
+    "fingerprint": "AA:BB:...",
+    "port": 53317,
+    "protocol": "lantoss/1",
+    "version": "0.1.0"
+  }
+}
+```
+
+The socket joins the multicast group on the primary LAN interface. Discovery is
+best-effort; manual `IP[:port]` peers are always supported.
+
+## Peer API
+
+All endpoints require a valid client certificate. Transfer endpoints additionally
+require `X-Transfer-Token`, a random per-transfer secret sent in the request.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/v1/info` | device metadata and fingerprint |
+| `POST` | `/api/v1/transfers` | create an incoming transfer request |
+| `GET` | `/api/v1/transfers/{id}` | poll status / received bytes |
+| `PUT` | `/api/v1/transfers/{id}/files/{index}` | stream one file |
+| `POST` | `/api/v1/transfers/{id}/complete` | finalize after all files |
+| `POST` | `/api/v1/transfers/{id}/cancel` | cancel |
+
+### Create request
+
+`POST /api/v1/transfers` body:
+
+```json
+{
+  "id": "uuid",
+  "sender": {
+    "id": "uuid",
+    "alias": "Studio Mac",
+    "deviceType": "desktop",
+    "fingerprint": "AA:BB:...",
+    "port": 53317,
+    "protocol": "lantoss/1",
+    "version": "0.1.0"
+  },
+  "files": [
+    {
+      "name": "photo.jpg",
+      "relativePath": "trip/photo.jpg",
+      "size": 123456,
+      "mime": "image/jpeg"
+    }
+  ],
+  "totalSize": 123456,
+  "message": "optional"
+}
+```
+
+The receiver answers `202 Accepted` with `{ "id": "...", "status": "pending" }`.
+The sender polls until `accepted`, then uploads files in order.
+
+### Upload
+
+```http
+PUT /api/v1/transfers/{id}/files/{index} HTTP/1.1
+Content-Type: application/octet-stream
+Content-Length: 123456
+X-Transfer-Token: <token>
+
+<raw bytes>
+```
+
+The receiver writes to `<name>.lantoss-part`, enforces the declared length,
+computes SHA-256, and atomically renames the file after a successful body.
+Paths are sanitized: absolute paths, `..`, drive letters and reserved Windows
+names are rejected.
+
+### Complete
+
+```json
+{ "id": "...", "status": "completed", "received": 123456, "files": 1 }
+```
+
+The receiver refuses completion if any file is incomplete or missing.
+
+## Local UI API
+
+The browser UI is served on `127.0.0.1:53318` only. `/api/*` requires the random
+`X-LanToss-Token` injected into the HTML; the token is regenerated each start.
+The Host header is validated to reduce DNS-rebinding risk.
+
+## Failure behavior
+
+- TLS or fingerprint mismatch: connection rejected before HTTP.
+- Wrong transfer token: `401 Unauthorized`.
+- Length mismatch: upload rejected, `.part` removed, transfer marked failed.
+- Receiver goes offline during a transfer: sender marks the transfer failed;
+  there is no resume in protocol v1.
