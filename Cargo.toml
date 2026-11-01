@@ -19,7 +19,7 @@ anyhow = "1"
 bytes = "1"
 chrono = { version = "0.4", features = ["serde", "clock"] }
 clap = { version = "4", features = ["derive"] }
-dirs = "6"
+dirs = "7"
 eframe = { version = "0.36.2", optional = true, default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
 futures-util = "0.3"
 hex = "0.4"
