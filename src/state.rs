@@ -1408,7 +1408,9 @@ fn part_path(dest: &Path) -> PathBuf {
 fn unique_download_dir(base: &Path, sender: &str) -> PathBuf {
     let alias = sanitize_component(sender);
     let stamp = Local::now().format("%Y%m%d-%H%M%S");
-    let name = format!("LanToss-{alias}-{stamp}");
+    // `<sender>-<date>-<time>`: receive folders land directly in the user's
+    // Download folder, where a product-name prefix is only noise.
+    let name = format!("{alias}-{stamp}");
     let mut candidate = base.join(&name);
     let mut n = 2;
     while candidate.exists() {
@@ -1429,6 +1431,32 @@ mod tests {
             size: 10,
             mime: None,
         }
+    }
+
+    #[test]
+    fn download_folders_are_named_after_the_sender() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = unique_download_dir(temp.path(), "Pixel 9");
+        assert_eq!(dir.parent(), Some(temp.path()));
+        let name = dir.file_name().unwrap().to_string_lossy().to_string();
+
+        // `<sender>-<YYYYMMDD>-<HHMMSS>`: no product prefix, stays sortable.
+        assert!(!name.starts_with("LanToss"), "{name}");
+        let rest = name
+            .strip_prefix("Pixel 9-")
+            .unwrap_or_else(|| panic!("unexpected folder name: {name}"));
+        assert_eq!(rest.len(), 15, "{name}");
+        assert_eq!(&rest[8..9], "-", "{name}");
+        assert!(
+            rest[..8].bytes().all(|b| b.is_ascii_digit())
+                && rest[9..].bytes().all(|b| b.is_ascii_digit()),
+            "{name}"
+        );
+
+        // Path separators in a sender alias must not escape the download folder.
+        let nested = unique_download_dir(temp.path(), "../evil/host");
+        assert_eq!(nested.parent(), Some(temp.path()));
+        assert!(!nested.to_string_lossy().contains(".."));
     }
 
     #[test]

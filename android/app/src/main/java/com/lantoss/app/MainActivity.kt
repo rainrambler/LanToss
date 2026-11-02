@@ -1,5 +1,6 @@
 package com.lantoss.app
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -8,9 +9,12 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.DocumentsContract
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -19,6 +23,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ProgressBar
+import android.widget.Toast
 import java.util.ArrayList
 
 /**
@@ -32,6 +37,7 @@ class MainActivity : Activity() {
     private lateinit var loading: ProgressBar
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var loadingServer = false
+    private var storagePromptShown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,9 +74,35 @@ class MainActivity : Activity() {
         setContentView(root)
 
         configureWebView()
+        webView.addJavascriptInterface(AndroidBridge(), "LanTossAndroid")
         requestNotificationPermission()
+        requestStorageAccess()
         LanTossService.start(this)
         startServerAndLoad()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Returning from the "all files access" screen: restart the daemon so it
+        // starts saving into the public Download folder.
+        if (LanTossRuntime.currentPort() > 0 &&
+            LanTossRuntime.usesPublicStorage() != AndroidStorage.isPublic(this)
+        ) {
+            startServerAndLoad(restart = true)
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == STORAGE_PERMISSION_REQUEST &&
+            grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+        ) {
+            startServerAndLoad(restart = true)
+        }
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -176,7 +208,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun startServerAndLoad() {
+    private fun startServerAndLoad(restart: Boolean = false) {
         if (loadingServer) return
         loadingServer = true
         loading.visibility = View.VISIBLE
@@ -185,6 +217,7 @@ class MainActivity : Activity() {
             var port = -1
             var message: String? = null
             try {
+                if (restart) LanTossRuntime.restart(applicationContext)
                 port = LanTossRuntime.ensureStarted(applicationContext)
             } catch (error: Throwable) {
                 message = error.message ?: error.javaClass.simpleName
@@ -201,6 +234,94 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    /**
+     * Received files go to the public Download folder, which needs "all files
+     * access" on Android 11+ (plain `WRITE_EXTERNAL_STORAGE` on Android 10 and
+     * older). The permission is requested once per launch; without it the daemon
+     * falls back to the app-specific folder.
+     */
+    private fun requestStorageAccess() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            if (Environment.isExternalStorageManager()) return
+            if (!storagePromptShown) {
+                storagePromptShown = true
+                showStorageDialog()
+            }
+        } else if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                STORAGE_PERMISSION_REQUEST,
+            )
+        }
+    }
+
+    private fun showStorageDialog() {
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle("保存到「下载」目录")
+            .setMessage(
+                "接收的文件默认保存在手机公共的 Download 目录，用系统文件管理器就能直接浏览和分享。\n\n" +
+                    "Android 11 起需要授予 LanToss「所有文件访问权限」才能写入该目录。" +
+                    "如果暂不授权，文件会保存在应用私有目录（卸载应用时一并删除）。",
+            )
+            .setPositiveButton("去授权") { _, _ -> openStorageSettings() }
+            .setNegativeButton("暂用应用目录", null)
+            .show()
+    }
+
+    private fun openStorageSettings() {
+        val intent = AndroidStorage.accessSettingsIntent(this)
+        if (intent == null) {
+            Toast.makeText(this, "当前系统不支持该权限设置页", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            startActivity(intent)
+        } catch (error: Throwable) {
+            Log.w(TAG, "Unable to open storage settings", error)
+            Toast.makeText(this, "无法打开权限设置页", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Opens the folder that received files go to, from the in-app toolbar button. */
+    private fun openDownloadsFolder() {
+        if (!AndroidStorage.hasPublicAccess(this)) {
+            showStorageDialog()
+            return
+        }
+        val candidates = listOf(
+            Intent(Intent.ACTION_VIEW).setDataAndType(
+                DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE_AUTHORITY, "primary:Download"),
+                DocumentsContract.Document.MIME_TYPE_DIR,
+            ),
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("content://$EXTERNAL_STORAGE_AUTHORITY/root/primary"),
+            ),
+        )
+        for (intent in candidates) {
+            try {
+                startActivity(intent)
+                return
+            } catch (error: Throwable) {
+                Log.w(TAG, "Unable to open the Download folder", error)
+            }
+        }
+        Toast.makeText(this, "没有可用的文件管理器，请手动打开 Download 目录", Toast.LENGTH_LONG).show()
+    }
+
+    private inner class AndroidBridge {
+        @JavascriptInterface
+        fun openDownloads() {
+            runOnUiThread { openDownloadsFolder() }
+        }
+
+        @JavascriptInterface
+        fun storagePath(): String = AndroidStorage.currentPath(this@MainActivity)
     }
 
     private fun showStartupError(message: String) {
@@ -246,6 +367,8 @@ class MainActivity : Activity() {
         private const val TAG = "LanTossActivity"
         private const val FILE_CHOOSER_REQUEST = 4001
         private const val NOTIFICATION_PERMISSION_REQUEST = 4002
+        private const val STORAGE_PERMISSION_REQUEST = 4003
+        private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
 
         private val MOBILE_JS = """
             (function () {
@@ -253,6 +376,21 @@ class MainActivity : Activity() {
               if (folderButton) folderButton.style.display = 'none';
               var hint = document.querySelector('.dropzone > span');
               if (hint) hint.textContent = '从手机选择文件，支持多选';
+              if (!window.LanTossAndroid || document.getElementById('openDownloadsBtn')) return;
+              var actions = document.querySelector('.topbar-actions');
+              if (!actions) return;
+              var button = document.createElement('button');
+              button.className = 'icon-button';
+              button.id = 'openDownloadsBtn';
+              button.type = 'button';
+              button.title = '打开下载目录';
+              button.setAttribute('aria-label', '打开下载目录');
+              button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+                '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>';
+              button.addEventListener('click', function () {
+                window.LanTossAndroid.openDownloads();
+              });
+              actions.insertBefore(button, actions.firstChild);
             })();
         """.trimIndent()
     }

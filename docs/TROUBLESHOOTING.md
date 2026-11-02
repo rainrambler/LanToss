@@ -79,19 +79,27 @@ port `53317`, so running both apps at once can still cause discovery noise.
 
 ## Android files are not in Downloads
 
-LanToss stores received files in app-specific external storage:
+Received files go to the public Download folder, one sub-folder per transfer:
 
 ```text
-Android/data/com.lantoss.app/files/Download/LanToss/
+/storage/emulated/0/Download/<sender>-<YYYYMMDD>-<HHMMSS>/
 ```
 
-Use a file manager that can browse `Android/data`, or pull them with ADB:
+Android 11+ only lets an app write there with "all files access". Grant it when
+the app asks, or later from *Settings → Apps → LanToss → Special app access →
+All files access*. The in-app folder button in the top bar opens the directory.
+
+Without the permission LanToss falls back to app-specific external storage:
+
+```text
+Android/data/com.lantoss.app/files/Download/
+```
+
+Pull from there with ADB if needed:
 
 ```bash
-adb pull /sdcard/Android/data/com.lantoss.app/files/Download/LanToss
+adb pull /sdcard/Android/data/com.lantoss.app/files/Download
 ```
-
-Public Downloads / MediaStore export is planned but not implemented.
 
 ## Android cannot select a folder
 

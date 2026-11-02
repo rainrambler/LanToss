@@ -16,6 +16,13 @@ All notable changes are documented here. This project follows
 
 ### Changed
 
+- Android saves received files into the public Download folder
+  (`/storage/emulated/0/Download`) instead of the app-private directory, so they
+  are visible in any file manager; without "all files access" it still falls back
+  to `Android/data/com.lantoss.app/files/Download/`. A top-bar folder button opens
+  the directory through the system file manager.
+- Receive folders are named `<sender>-<date>-<time>` instead of
+  `LanToss-<sender>-<date>-<time>`, on every platform.
 - Renamed the project to **LanToss** (`lantoss/1`, `com.lantoss.app`).
 - New black / white / gray / red visual language across desktop, Web and
   Android.

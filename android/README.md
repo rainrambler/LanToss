@@ -60,8 +60,16 @@ app/src/main/
 
 ## Notes
 
-- Received files are stored under
-  `Android/data/com.lantoss.app/files/Download/LanToss/`.
+- Received files go to the public Download folder
+  (`/storage/emulated/0/Download/<sender>-<date>-<time>/`). Writing there with
+  plain file paths requires `MANAGE_EXTERNAL_STORAGE` on Android 11+ (legacy
+  `WRITE_EXTERNAL_STORAGE` on Android 10 and older); `AndroidStorage` probes the
+  grant and falls back to `Android/data/com.lantoss.app/files/Download/`.
+  The shell restarts the Rust daemon when the grant changes so the new directory
+  takes effect without reinstalling.
+- The top-bar folder button is injected by `MOBILE_JS` and calls
+  `LanTossAndroid.openDownloads()`, which opens the folder in the system file
+  manager through DocumentsUI.
 - Folder selection is not supported by the WebView document picker; the UI
   hides the folder button on Android.
 - The service type is `dataSync`; Android 15+ may stop long-running dataSync

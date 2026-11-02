@@ -132,13 +132,18 @@ Android 端能力：
 - Wi-Fi 组播锁，提升 UDP 发现成功率；
 - 手机适配的响应式界面。
 
-接收文件保存在应用专属目录：
+接收文件保存在手机公共“下载”目录，每次传输一个子文件夹，名字是
+`<发送方>-<日期>-<时间>`：
 
 ```text
-Android/data/com.lantoss.app/files/Download/LanToss/
+/storage/emulated/0/Download/iPhone-20261102-183045/
 ```
 
-当前 Android 端暂不支持选择整个文件夹，接收文件也暂未写入公共“下载”目录。
+Android 11 起写入公共目录需要授予“所有文件访问权限”，首次启动会提示一次；
+未授权时自动退回应用专属目录 `Android/data/com.lantoss.app/files/Download/`（卸载即删除）。
+界面右上角的文件夹按钮可以直接打开保存目录。
+
+当前 Android 端暂不支持选择整个文件夹。
 
 ## 命令行发送
 

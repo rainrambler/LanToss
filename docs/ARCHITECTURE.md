@@ -67,8 +67,12 @@ The Android shell deliberately does not reimplement the protocol:
 - `MainActivity` hosts a WebView pointed at `http://127.0.0.1:<ui-port>` and
   implements `onShowFileChooser` with Android's document picker.
 
-The Android app saves files under
-`Android/data/com.lantoss.app/files/Download/LanToss/`.
+The Android app saves files into the public Download folder
+(`/storage/emulated/0/Download/`), one `<sender>-<date>-<time>` sub-folder per
+transfer. Writing there with plain paths needs `MANAGE_EXTERNAL_STORAGE` on
+Android 11+ (and the legacy `WRITE_EXTERNAL_STORAGE` grant on Android 10 and
+older); `AndroidStorage` checks the grant, probes writability and falls back to
+`Android/data/com.lantoss.app/files/Download/` when it is missing.
 
 ## Ports
 
