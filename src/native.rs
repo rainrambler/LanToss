@@ -1299,7 +1299,7 @@ impl NativeApp {
 
         let mut accept = false;
         let mut decline = false;
-        let response = egui::Modal::new(Id::new("incoming"))
+        let response = egui::Modal::new(Id::unique("incoming"))
             .backdrop_color(Color32::from_black_alpha(180))
             .frame(
                 Frame::new()
@@ -1458,7 +1458,7 @@ impl NativeApp {
         }
         let mut close = false;
         let mut submit = false;
-        let response = egui::Modal::new(Id::new("add_peer"))
+        let response = egui::Modal::new(Id::unique("add_peer"))
             .backdrop_color(Color32::from_black_alpha(170))
             .frame(
                 Frame::new()
@@ -1528,7 +1528,7 @@ impl NativeApp {
         let mut save = false;
         let mut browse = false;
         let mut copy = None;
-        let response = egui::Modal::new(Id::new("settings"))
+        let response = egui::Modal::new(Id::unique("settings"))
             .backdrop_color(Color32::from_black_alpha(170))
             .frame(
                 Frame::new()
@@ -1653,7 +1653,7 @@ impl NativeApp {
             self.toast = None;
             return;
         }
-        egui::Area::new(Id::new("toast"))
+        egui::Area::new(Id::unique("toast"))
             .anchor(Align2::RIGHT_BOTTOM, Vec2::new(-18.0, -18.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {

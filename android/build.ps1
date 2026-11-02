@@ -14,12 +14,29 @@ if ($env:GRADLE) {
 } elseif (Get-Command gradle -ErrorAction SilentlyContinue) {
     $gradle = "gradle"
 } else {
-    # Prefer an already extracted Gradle 9.4.1 distribution. This avoids a
-    # wrapper download in offline or restricted-network environments.
-    $dists = Join-Path $env:USERPROFILE ".gradle\wrapper\dists\gradle-9.4.1-bin"
-    $cached = Get-ChildItem $dists -Recurse -Filter "gradle.bat" -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -match "gradle-9\.4\.1\\bin\\gradle\.bat$" } |
-        Select-Object -First 1
+    # Follow the version pinned by gradle-wrapper.properties instead of a
+    # hardcoded one: AGP bumps its minimum Gradle (AGP 9.5 needs 9.6+), and a
+    # stale cached distribution would otherwise fail the build.
+    $wrapperProps = Join-Path $PSScriptRoot "gradle\wrapper\gradle-wrapper.properties"
+    $wrapperVersion = $null
+    if (Test-Path $wrapperProps) {
+        $url = Get-Content $wrapperProps |
+            Where-Object { $_ -match "^distributionUrl=" } |
+            Select-Object -First 1
+        if ($url -and $url -match "gradle-([0-9][0-9.]*)-(bin|all)\.zip") {
+            $wrapperVersion = $Matches[1]
+        }
+    }
+
+    # Prefer an already extracted distribution of that exact version. This
+    # avoids a wrapper download in offline or restricted-network environments.
+    $cached = $null
+    if ($wrapperVersion) {
+        $dists = Join-Path $env:USERPROFILE ".gradle\wrapper\dists\gradle-$wrapperVersion-bin"
+        $cached = Get-ChildItem $dists -Recurse -Filter "gradle.bat" -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match "gradle-$([regex]::Escape($wrapperVersion))\\bin\\gradle\.bat$" } |
+            Select-Object -First 1
+    }
     if ($cached) {
         $gradle = $cached.FullName
     } else {
