@@ -5,6 +5,15 @@ All notable changes are documented here. This project follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Trusting a device from the receive prompt now also enables
+  `autoAcceptTrusted`, so the next transfer from that device really is accepted
+  without another confirmation.
+- Android reads `settings.json` at startup instead of rebuilding `Settings`
+  from hardcoded defaults, which silently reset `autoAcceptTrusted` (and the
+  user's alias and open-folder preference) on every app launch.
+
 ### Changed
 
 - Renamed the project to **LanToss** (`lantoss/1`, `com.lantoss.app`).

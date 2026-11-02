@@ -812,6 +812,9 @@ impl AppState {
         std::fs::create_dir_all(&save_dir).context("无法创建保存目录")?;
         if trust {
             self.add_trusted(&fingerprint, &alias);
+            // 「信任此设备，之后自动接收」同时打开全局开关，否则下一次传输
+            // 仍然会弹确认，和界面上的承诺不符。
+            self.enable_auto_accept_trusted();
         }
         self.emit();
         Ok(view)
@@ -1235,6 +1238,24 @@ impl AppState {
         self.persist_history();
         self.emit();
         Ok(())
+    }
+
+    /// Turn on "auto accept trusted devices".
+    ///
+    /// Called when the user trusts a device from the incoming confirm dialog:
+    /// trusting a device is the user's consent to receive from it unattended, so
+    /// the global switch follows instead of leaving the next transfer pending.
+    pub fn enable_auto_accept_trusted(&self) {
+        if self.settings.read().unwrap().auto_accept_trusted {
+            return;
+        }
+        let patch = crate::model::SettingsPatch {
+            auto_accept_trusted: Some(true),
+            ..Default::default()
+        };
+        if let Err(err) = self.update_settings(patch) {
+            tracing::warn!("保存自动接收设置失败: {err}");
+        }
     }
 
     pub fn update_settings(&self, patch: crate::model::SettingsPatch) -> Result<Settings> {

@@ -87,26 +87,6 @@ impl Instance {
         }
     }
 
-    async fn put(&self, path: &str, body: Value) -> Value {
-        let data = serde_json::to_vec(&body).unwrap();
-        let (status, response) = local_request(
-            self.handle.ui_addr,
-            "PUT",
-            path,
-            &self.handle.ui_token,
-            &data,
-            Some("application/json"),
-        )
-        .await;
-        assert!(
-            (200..300).contains(&status),
-            "PUT {path}: {} {}",
-            status,
-            String::from_utf8_lossy(&response)
-        );
-        serde_json::from_slice(&response).expect("json response")
-    }
-
     async fn put_file(&self, path: &str, data: &[u8]) {
         let (status, response) = local_request(
             self.handle.ui_addr,
@@ -260,9 +240,13 @@ async fn two_instances_transfer_a_file_over_mutual_tls() {
     assert!(trusted, "receiving side should remember the trust checkbox");
 
     // Second transfer from the now-trusted peer should be accepted without a
-    // pending confirmation.
-    b.put("/api/settings", json!({ "autoAcceptTrusted": true }))
-        .await;
+    // pending confirmation: trusting a device also turns on auto-accept, so no
+    // explicit settings change is needed here.
+    let b_settings = b.state().await["settings"].clone();
+    assert_eq!(
+        b_settings["autoAcceptTrusted"], true,
+        "勾选信任后应同时打开自动接收开关"
+    );
     let contents2 = b"auto accepted\n";
     let created = a
         .post(

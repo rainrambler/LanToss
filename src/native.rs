@@ -1424,7 +1424,14 @@ impl NativeApp {
                 Ok(_) => {
                     self.dismissed_incoming.insert(id.clone());
                     self.incoming_id = None;
-                    self.toast("已接受，正在接收文件", false);
+                    self.toast(
+                        if self.trust_incoming {
+                            "已接受；该设备已信任，之后将自动接收"
+                        } else {
+                            "已接受，正在接收文件"
+                        },
+                        false,
+                    );
                     self.refresh();
                 }
                 Err(err) => self.toast(format!("接收失败：{err:#}"), true),

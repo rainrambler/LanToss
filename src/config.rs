@@ -200,6 +200,36 @@ impl AppPaths {
         write_json_atomic(&self.settings, settings)
     }
 
+    /// Settings for the Android shell.
+    ///
+    /// The persisted file owns user preferences (`auto_accept_trusted`,
+    /// `open_folder_on_complete`, alias), while the fields the JNI wrapper must
+    /// control — ports, save directory, discovery — are forced to what the shell
+    /// passes in. Building `Settings` from scratch here used to reset
+    /// `auto_accept_trusted` to `false` on every app start, so a device the user
+    /// had trusted still had to confirm each transfer.
+    ///
+    /// `default_alias` (the device model) is only used when no settings file
+    /// exists yet or the saved alias is blank.
+    pub fn load_android_settings(
+        &self,
+        default_alias: &str,
+        download_dir: PathBuf,
+        port: u16,
+        ui_port: u16,
+    ) -> Result<Settings> {
+        let first_run = !self.settings.exists();
+        let mut settings = self.load_settings()?;
+        if first_run || settings.alias.trim().is_empty() {
+            settings.alias = normalize_alias(default_alias);
+        }
+        settings.port = port;
+        settings.ui_port = ui_port;
+        settings.download_dir = download_dir;
+        settings.discovery = true;
+        Ok(settings.validate())
+    }
+
     pub fn load_identity(&self) -> Result<Identity> {
         if let Some(identity) = read_json::<Identity>(&self.identity) {
             if uuid::Uuid::parse_str(&identity.id).is_ok() {
@@ -271,4 +301,51 @@ pub fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     fs::write(&tmp, data).with_context(|| format!("无法写入 {}", tmp.display()))?;
     fs::rename(&tmp, path).with_context(|| format!("无法替换 {}", path.display()))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_paths() -> (tempfile::TempDir, AppPaths) {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let paths = AppPaths::discover(Some(temp.path().join("config"))).expect("paths");
+        (temp, paths)
+    }
+
+    #[test]
+    fn android_settings_keep_persisted_preferences() {
+        let (_temp, paths) = temp_paths();
+        let saved = Settings {
+            alias: "客厅电视".to_string(),
+            auto_accept_trusted: true,
+            open_folder_on_complete: true,
+            ..Default::default()
+        };
+        paths.save_settings(&saved).expect("save settings");
+
+        let settings = paths
+            .load_android_settings("Pixel 9", PathBuf::from("/sdcard/LanToss"), 53317, 53318)
+            .expect("android settings");
+
+        // The regression: restarting the app must not silently disable auto-accept.
+        assert!(settings.auto_accept_trusted, "自动接收开关必须跨重启保留");
+        assert!(settings.open_folder_on_complete);
+        assert_eq!(settings.alias, "客厅电视", "用户改过的别名不应被机型覆盖");
+        assert_eq!(settings.port, 53317);
+        assert_eq!(settings.ui_port, 53318);
+        assert_eq!(settings.download_dir, PathBuf::from("/sdcard/LanToss"));
+        assert!(settings.discovery);
+    }
+
+    #[test]
+    fn android_settings_first_run_uses_device_model() {
+        let (_temp, paths) = temp_paths();
+        let settings = paths
+            .load_android_settings("Pixel 9", PathBuf::from("/sdcard/LanToss"), 53317, 53318)
+            .expect("android settings");
+        assert_eq!(settings.alias, "Pixel 9");
+        assert!(!settings.auto_accept_trusted);
+        assert!(settings.discovery);
+    }
 }

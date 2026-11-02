@@ -341,7 +341,13 @@ function openIncoming(id) {
     </li>`).join("") + (transfer.files.length > files.length
       ? `<li><span class="file-copy"><small>另有 ${transfer.files.length - files.length} 个文件…</small></span></li>`
       : "");
-  $("trustCheckbox").checked = Boolean(state.peers.find((p) => p.fingerprint === transfer.peerFingerprint)?.trusted);
+  // Only pre-check when this device would already be accepted unattended, so
+  // accepting never silently turns the global auto-accept switch back on for
+  // someone who deliberately turned it off.
+  $("trustCheckbox").checked = Boolean(
+    state.peers.find((p) => p.fingerprint === transfer.peerFingerprint)?.trusted &&
+    state.settings.autoAcceptTrusted,
+  );
   $("incomingModal").hidden = false;
   document.body.classList.add("modal-open");
   setTimeout(() => $("acceptBtn").focus(), 30);
@@ -364,7 +370,7 @@ async function acceptIncoming() {
     await api(`/api/incoming/${encodeURIComponent(id)}/accept`, { method: "POST", body: { trust } });
     dismissedIncoming.add(id);
     closeIncoming(false);
-    toast("已接受，正在接收文件", "success");
+    toast(trust ? "已接受；该设备已信任，之后将自动接收" : "已接受，正在接收文件", "success");
     await refresh();
   } catch (err) {
     toast(err.message, "error");

@@ -15,7 +15,7 @@ use anyhow::{Context, Result};
 use jni_sys::{jclass, jint, jstring, JNIEnv};
 use tokio::runtime::Runtime;
 
-use crate::config::{AppPaths, Settings};
+use crate::config::AppPaths;
 use crate::http::{self, ServerHandle, ServerOptions};
 use crate::tls::CertMaterial;
 
@@ -98,17 +98,10 @@ unsafe fn start_inner(
     }
 
     let paths = AppPaths::discover(Some(config_dir.into()))?;
-    let settings = Settings {
-        alias,
-        port: api_port,
-        ui_port,
-        download_dir: download_dir.into(),
-        auto_accept_trusted: false,
-        open_folder_on_complete: false,
-        discovery: true,
-        ..Settings::default()
-    }
-    .validate();
+    // The shell only owns ports, the save directory and discovery; every other
+    // preference (notably autoAcceptTrusted) comes from settings.json so it
+    // survives an app restart.
+    let settings = paths.load_android_settings(&alias, download_dir.into(), api_port, ui_port)?;
     let local_ip = detect_local_ip();
     let cert = CertMaterial::load_or_create(&paths, local_ip)?;
     let identity = paths.load_identity()?;
