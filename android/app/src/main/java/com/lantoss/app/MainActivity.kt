@@ -374,8 +374,6 @@ class MainActivity : Activity() {
             (function () {
               var folderButton = document.getElementById('chooseFolderBtn');
               if (folderButton) folderButton.style.display = 'none';
-              var hint = document.querySelector('.dropzone > span');
-              if (hint) hint.textContent = '从手机选择文件，支持多选';
               if (!window.LanTossAndroid || document.getElementById('openDownloadsBtn')) return;
               var actions = document.querySelector('.topbar-actions');
               if (!actions) return;

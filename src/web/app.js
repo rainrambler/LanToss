@@ -27,6 +27,13 @@ const STATUS_LABELS = {
 document.addEventListener("DOMContentLoaded", init);
 
 async function init() {
+  // `maxTouchPoints` alone also matches touchscreen laptops where dragging still
+  // works, so require that the primary pointer is actually coarse.
+  const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+  const noHover = window.matchMedia("(hover: none)").matches;
+  if (coarsePointer || (noHover && navigator.maxTouchPoints > 0)) {
+    document.documentElement.classList.add("touch");
+  }
   bindEvents();
   try {
     await refresh();
@@ -350,7 +357,16 @@ function openIncoming(id) {
   );
   $("incomingModal").hidden = false;
   document.body.classList.add("modal-open");
-  setTimeout(() => $("acceptBtn").focus(), 30);
+  // Move focus into the dialog without highlighting a button: a focus ring on
+  // the accept button reads like an error state to sighted users.
+  const dialog = $("incomingModal").querySelector(".modal");
+  setTimeout(() => {
+    try {
+      dialog?.focus({ preventScroll: true });
+    } catch {
+      /* older WebViews reject the options object */
+    }
+  }, 30);
 }
 
 function closeIncoming(dismiss = true) {

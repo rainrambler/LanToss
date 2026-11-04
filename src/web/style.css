@@ -29,6 +29,12 @@
 
 * { box-sizing: border-box; }
 
+/* Keyboard users need to see where they are; pointer users never see this. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid rgba(229, 72, 77, 0.9);
+  outline-offset: 2px;
+}
+
 [hidden] { display: none !important; }
 
 html {
@@ -352,6 +358,12 @@ body::before {
 .dropzone strong { font-size: 14px; font-weight: 600; }
 .dropzone > span { color: var(--muted-2); font-size: 11px; }
 
+/* Touch devices cannot drag and drop, so they get their own copy. */
+.touch-only { display: none; }
+html.touch .mouse-only { display: none; }
+html.touch .touch-only { display: block; }
+html.touch .dropzone > span.touch-only { display: block; }
+
 .drop-actions { display: flex; gap: 8px; margin-top: 12px; }
 
 .soft-button {
@@ -452,6 +464,7 @@ body::before {
 .selected-peer-empty { color: var(--muted-2); font-size: 11px; }
 .selected-peer-name { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; font-size: 12px; }
 .selected-peer-name i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.selected-peer-name small { color: var(--muted-2); font-family: var(--mono); font-size: 10px; }
 
 .primary-button {
   display: inline-flex;
@@ -571,7 +584,7 @@ section { scroll-margin-top: 20px; }
 }
 .empty-state.slim { min-height: 96px; border-style: solid; background: rgba(20, 20, 23, 0.26); }
 .empty-state strong { font-size: 12px; font-weight: 600; }
-.empty-state p { margin: 4px 0 8px; color: var(--muted-2); font-size: 10px; }
+.empty-state p { margin: 4px 0 8px; color: var(--muted); font-size: 10px; }
 
 .radar { position: relative; width: 46px; height: 46px; margin-bottom: 10px; }
 .radar span { position: absolute; inset: 0; border: 1px solid rgba(229, 72, 77, 0.2); border-radius: 50%; animation: radar-pulse 2.8s ease-out infinite; }
@@ -821,30 +834,124 @@ section { scroll-margin-top: 20px; }
 }
 
 @media (max-width: 700px) {
-  .app { width: min(100% - 28px, 1240px); padding-top: 18px; }
-  .topbar { align-items: flex-start; gap: 12px; }
+  /* A phone is a tool, not a landing page: drop the marketing block so the send
+     card is the first thing on screen, and size everything for thumbs. */
+  .app {
+    width: min(100% - 24px, 1240px);
+    padding-top: 12px;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .topbar { align-items: center; gap: 10px; padding-bottom: 14px; }
+  .brand-mark { width: 36px; height: 36px; border-radius: 11px; }
   .brand-text small { display: none; }
-  .device-pill-copy strong { max-width: 94px; }
+  .brand-text strong { font-size: 15px; }
+  .device-pill { padding: 8px 11px; gap: 7px; }
+  .device-pill-copy strong { max-width: 92px; font-size: 12px; }
   .device-pill-copy small { display: none; }
-  .hero { padding-bottom: 34px; }
-  .hero h1 { font-size: clamp(34px, 10vw, 46px); }
-  .hero-stats { gap: 18px; flex-wrap: wrap; }
-  .send-card { padding: 18px; border-radius: 20px; }
-  .section-head { align-items: center; }
-  .peer-grid { grid-template-columns: 1fr; }
-  .transfer-card { grid-template-columns: 36px minmax(0, 1fr); }
-  .transfer-direction { width: 36px; height: 36px; }
-  .transfer-actions { grid-column: 2; justify-content: flex-start; }
-  .history-row { grid-template-columns: 26px minmax(0, 1fr) 62px 24px; }
+  .fingerprint-chip { display: none; }
+  .icon-button { width: 42px; height: 42px; }
+
+  .hero { display: block; padding: 0 0 20px; }
+  .hero-copy { display: none; }
+
+  .send-card { padding: 16px; border-radius: 20px; }
+  .send-card-head { margin-bottom: 12px; }
+  .send-card h2 { font-size: 18px; }
+  .section-kicker { font-size: 10px; letter-spacing: 0.18em; }
+  .send-target-badge { max-width: 130px; padding: 6px 9px; font-size: 11px; }
+
+  .dropzone { min-height: 148px; padding: 18px 14px; }
+  .dropzone strong { font-size: 15px; }
+  .dropzone > span { font-size: 12px; }
+  .drop-icon { width: 46px; height: 46px; margin-bottom: 10px; }
+  .drop-actions { width: 100%; margin-top: 14px; }
+  .drop-actions .soft-button { flex: 1; min-height: 46px; font-size: 13px; }
+
+  .selection-head { font-size: 12px; }
+  .file-list { max-height: 184px; }
+  .file-list li { min-height: 46px; font-size: 13px; }
+  .file-copy small, .file-size { font-size: 11px; }
+  .file-icon { width: 30px; height: 30px; font-size: 9px; }
+  .file-remove { width: 32px; height: 32px; }
+
+  .message-row input { padding: 12px 13px; font-size: 13px; }
+
+  .send-footer { flex-direction: column; align-items: stretch; gap: 10px; margin-top: 12px; }
+  .selected-peer { min-width: 0; }
+  .selected-peer-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+  .selected-peer-name small { font-size: 11px; }
+  .selected-peer-empty { font-size: 12px; }
+  .send-footer .primary-button { width: 100%; min-height: 48px; font-size: 15px; }
+
+  .devices-section, .transfers-section, .history-section { padding: 22px 0; }
+  .section-head { align-items: center; margin-bottom: 12px; }
+  .section-head h2 { font-size: 18px; }
+  .section-note { font-size: 11px; }
+
+  .peer-grid { grid-template-columns: 1fr; gap: 8px; }
+  .peer-card { min-height: 68px; padding: 12px 13px; gap: 12px; }
+  .device-avatar { width: 44px; height: 44px; }
+  .peer-copy strong { font-size: 13px; }
+  .peer-copy small { font-size: 11px; }
+  .peer-status, .trusted-mark { font-size: 10px; }
+  /* Hover-only affordances are unreachable on touch. */
+  .peer-menu { opacity: 1; }
+  .peer-menu button { width: 32px; height: 32px; font-size: 15px; }
+
+  .empty-state { min-height: 148px; padding: 20px 16px; }
+  .empty-state strong { font-size: 13px; }
+  .empty-state p { font-size: 11px; }
+
+  .transfer-card { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 12px; }
+  .transfer-direction { width: 36px; height: 36px; font-size: 18px; }
+  .transfer-title strong { font-size: 13px; }
+  .transfer-title span, .transfer-sub { font-size: 10px; }
+  .transfer-actions { grid-column: 2; justify-content: flex-start; margin-top: 8px; }
+  .pill-button { min-height: 36px; padding: 0 12px; font-size: 12px; }
+
+  .history-row { grid-template-columns: 26px minmax(0, 1fr) 62px 26px; gap: 8px; min-height: 54px; }
   .history-date { display: none; }
-  .history-size { font-size: 9px; }
-  .footer { flex-wrap: wrap; }
+  .history-main strong { font-size: 12px; }
+  .history-main small, .history-size { font-size: 10px; }
+  .history-action { width: 30px; height: 30px; }
+
+  .footer { flex-wrap: wrap; gap: 8px; font-size: 10px; }
+  .footer-sep { display: none; }
   .footer-right { width: 100%; margin-left: 0; }
-  .modal { padding: 22px 18px; }
-  .incoming-modal h2 { padding-right: 22px; font-size: 20px; }
-  .modal-actions .primary-button { flex: 1; min-width: 0; }
-  .toast-stack { right: 14px; bottom: 14px; left: 14px; align-items: stretch; }
-  .toast { max-width: none; }
+
+  /* Dialogs become bottom sheets: easier to reach with one hand. */
+  .modal-backdrop { align-items: flex-end; padding: 10px; }
+  .modal {
+    width: 100%;
+    max-height: 90vh;
+    padding: 20px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    border-radius: 22px;
+  }
+  .modal h2 { font-size: 20px; }
+  .incoming-modal h2 { padding-right: 26px; }
+  .modal-close { width: 40px; height: 40px; right: 10px; top: 8px; }
+  .incoming-meta, .incoming-files li { font-size: 12px; }
+  .incoming-files { max-height: 168px; }
+  .check-row { min-height: 46px; font-size: 12px; }
+  .check-box { width: 18px; height: 18px; }
+  .fingerprint-line { flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; font-size: 10px; }
+  .fingerprint-line > span { flex: 0 0 auto; white-space: nowrap; }
+  .fingerprint-line code { text-align: left; font-size: 10px; }
+  .modal-actions { margin-top: 16px; }
+  .modal-actions .ghost-button, .modal-actions .primary-button { flex: 1; min-width: 0; min-height: 48px; font-size: 14px; }
+  .field input { padding: 12px 13px; font-size: 13px; }
+  .switch-row { padding: 14px 0; }
+  .switch-row strong { font-size: 13px; }
+  .switch-row small { font-size: 10px; }
+  .switch { width: 44px; height: 26px; }
+  .switch::after { width: 20px; height: 20px; }
+  .switch-row input:checked + .switch::after { transform: translateX(18px); }
+  .identity-row, .identity-row code { font-size: 10px; }
+  .identity-note, .mini-button { font-size: 10px; }
+
+  .toast-stack { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: 12px; align-items: stretch; }
+  .toast { max-width: none; padding: 12px 14px; font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

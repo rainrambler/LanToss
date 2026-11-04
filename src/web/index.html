@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="lantoss-token" content="__LANTOSS_UI_TOKEN__">
   <meta name="description" content="LanToss - 快速、安全、无需配置的局域网文件传输">
@@ -69,8 +69,10 @@
             <div class="drop-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
             </div>
-            <strong>拖入文件或文件夹</strong>
-            <span>或从下面选择，支持整个目录</span>
+            <strong class="mouse-only">拖入文件或文件夹</strong>
+            <strong class="touch-only">选择要发送的文件</strong>
+            <span class="mouse-only">或从下面选择，支持整个目录</span>
+            <span class="touch-only">支持多选，选好后点发送</span>
             <div class="drop-actions">
               <button class="soft-button" id="chooseFilesBtn" type="button">选择文件</button>
               <button class="soft-button" id="chooseFolderBtn" type="button">选择文件夹</button>
@@ -162,7 +164,7 @@
   </div>
 
   <div class="modal-backdrop" id="incomingModal" hidden>
-    <div class="modal incoming-modal" role="dialog" aria-modal="true" aria-labelledby="incomingTitle">
+    <div class="modal incoming-modal" role="dialog" aria-modal="true" aria-labelledby="incomingTitle" tabindex="-1">
       <button class="modal-close" id="laterBtn" type="button" aria-label="稍后处理">×</button>
       <div class="incoming-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M12 3v13"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
