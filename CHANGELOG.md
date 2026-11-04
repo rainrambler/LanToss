@@ -16,6 +16,9 @@ All notable changes are documented here. This project follows
 
 ### Changed
 
+- Dependencies refreshed: `dirs` 7 and `rcgen` 0.14. PEM parsing moved to
+  `rustls-pki-types`, which drops the unmaintained `rustls-pemfile`
+  (RUSTSEC-2025-0134), and the unused `thiserror` dependency is gone.
 - Android saves received files into the public Download folder
   (`/storage/emulated/0/Download`) instead of the app-private directory, so they
   are visible in any file manager; without "all files access" it still falls back

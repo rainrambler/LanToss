@@ -39,6 +39,14 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
+The minimum supported Rust version (1.95) is checked in CI. Install the
+toolchain and run the same check locally:
+
+```bash
+rustup toolchain install 1.95.0
+cargo +1.95.0 check --locked --no-default-features --all-targets
+```
+
 Windows end-to-end transfer test:
 
 ```powershell

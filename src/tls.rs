@@ -6,8 +6,6 @@
 //! There is no public CA and no plaintext fallback.
 
 use std::fmt;
-use std::fs::File;
-use std::io::BufReader;
 use std::net::IpAddr;
 use std::path::Path;
 use std::sync::Arc;
@@ -16,6 +14,7 @@ use anyhow::{Context, Result};
 use rcgen::{generate_simple_self_signed, CertifiedKey};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::{verify_tls12_signature, verify_tls13_signature, WebPkiSupportedAlgorithms};
+use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, ServerName, UnixTime};
 use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
 use rustls::{
@@ -61,20 +60,16 @@ impl CertMaterial {
     }
 
     fn load(cert_path: &Path, key_path: &Path) -> Result<Self> {
-        let cert_file = File::open(cert_path)
-            .with_context(|| format!("无法打开证书 {}", cert_path.display()))?;
-        let cert_chain = rustls_pemfile::certs(&mut BufReader::new(cert_file))
+        let cert_chain = CertificateDer::pem_file_iter(cert_path)
+            .with_context(|| format!("无法读取证书 {}", cert_path.display()))?
             .collect::<std::result::Result<Vec<_>, _>>()
             .context("证书 PEM 格式无效")?;
         if cert_chain.is_empty() {
             anyhow::bail!("证书文件为空");
         }
 
-        let key_file =
-            File::open(key_path).with_context(|| format!("无法打开私钥 {}", key_path.display()))?;
-        let key = rustls_pemfile::private_key(&mut BufReader::new(key_file))
-            .context("私钥 PEM 格式无效")?
-            .context("私钥文件为空")?;
+        let key = PrivateKeyDer::from_pem_file(key_path)
+            .with_context(|| format!("无法读取私钥 {}", key_path.display()))?;
         restrict_key_permissions(key_path);
 
         let fingerprint = fingerprint_der(cert_chain[0].as_ref());
@@ -95,19 +90,19 @@ impl CertMaterial {
         if !local_ip.is_unspecified() && !local_ip.is_loopback() {
             names.push(local_ip.to_string());
         }
-        let CertifiedKey { cert, key_pair } =
+        let CertifiedKey { cert, signing_key } =
             generate_simple_self_signed(names).context("生成自签名证书失败")?;
         let cert_pem = cert.pem();
-        let key_pem = key_pair.serialize_pem();
+        let key_pem = signing_key.serialize_pem();
         std::fs::write(&paths.cert_pem, cert_pem)
             .with_context(|| format!("无法写入 {}", paths.cert_pem.display()))?;
         std::fs::write(&paths.key_pem, key_pem)
             .with_context(|| format!("无法写入 {}", paths.key_pem.display()))?;
         restrict_key_permissions(&paths.key_pem);
 
-        let cert_der = CertificateDer::from(cert.der().to_vec());
+        let cert_der = cert.der().clone();
         let fingerprint = fingerprint_der(cert_der.as_ref());
-        let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key_pair.serialize_der()));
+        let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(signing_key.serialize_der()));
         tracing::info!("已生成新的设备身份证书（{}）", &fingerprint[..12]);
         Ok(Self {
             cert_chain: vec![cert_der],

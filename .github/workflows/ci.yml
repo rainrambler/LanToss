@@ -32,6 +32,18 @@ jobs:
       - name: Tests
         run: cargo test --no-default-features
 
+  msrv:
+    name: MSRV (1.95)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Cargo check
+        run: cargo check --locked --no-default-features --all-targets
+
   native-check:
     name: Native check (Windows)
     runs-on: windows-latest
@@ -39,7 +51,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
       - uses: Swatinem/rust-cache@v2
 
       - name: Cargo check
         run: cargo check --all-targets
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings

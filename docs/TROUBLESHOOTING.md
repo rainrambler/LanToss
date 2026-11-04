@@ -120,6 +120,25 @@ sudo apt install build-essential pkg-config
 On Windows, use the Visual Studio Build Tools "Desktop development with C++"
 workload.
 
+### Windows: `cl: Command line error D8050: cannot execute c1.dll`
+
+Some MSVC installations refuse to start the C front end (`c1.dll`) when Cargo
+spawns `cl.exe` with debug info enabled (`-Z7`), which aborts the `ring` build
+script. The very same command succeeds from an interactive shell, so the
+failure depends on the parent process — antivirus or endpoint policy
+interference is the usual cause, and CI is unaffected.
+
+Let `cc` skip its default flags and keep the dynamic CRT explicit:
+
+```powershell
+$env:CRATE_CC_NO_DEFAULTS = "1"
+$env:CFLAGS_x86_64_pc_windows_msvc = "-MD"
+cargo check --all-targets
+```
+
+Dropping `-MD` (running with only `CRATE_CC_NO_DEFAULTS=1`) links the C objects
+against the static CRT and produces `LNK4098: defaultlib 'LIBCMT' conflicts`.
+
 ### eframe / OpenGL on Linux
 
 Install the usual desktop development packages for your distribution, for
