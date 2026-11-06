@@ -57,6 +57,7 @@ LanToss 是一个用 Rust 编写的跨平台局域网文件传输工具。它参
 | macOS | ✅ 已实测 | 原生 egui + Web + CLI |
 | Linux | ⚠️ 代码路径相同，未在 CI 验证 | 需要 OpenGL / GTK 等桌面依赖 |
 | Android 8.0+ | ✅ 已实测 | arm64-v8a / x86_64 APK |
+| iOS 16+ | 🚧 方案已就绪，待实现 | Rust 静态库 + Swift 壳 + WKWebView，见 [docs/IOS.md](docs/IOS.md) |
 
 Rust **1.95+**，edition 2021。桌面原生界面需要可用的 OpenGL 驱动。
 
@@ -77,6 +78,8 @@ Windows：
 cargo build --release
 .\target\release\lantoss.exe
 ```
+
+Windows 发布版以 GUI 子系统构建：双击 `lantoss.exe` 只会打开原生窗口，不会附带命令行窗口；`assets/lantoss.ico` 会嵌入 exe，作为资源管理器、任务栏和窗口图标。从终端启动时程序会自动附加到该终端，启动信息、日志与 CLI 输出照常可见（`cargo build` 的调试版保留控制台，便于开发调试）。
 
 默认启动原生 egui 窗口，同时启动本机 Web/API 服务：
 

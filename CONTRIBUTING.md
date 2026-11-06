@@ -29,6 +29,12 @@ Headless/Web build:
 cargo run --no-default-features -- --web --no-open
 ```
 
+On Windows, `build.rs` embeds `assets/lantoss.ico` plus version metadata with the
+Windows SDK resource compiler (`rc.exe`), so the executable and taskbar show the
+LanToss icon; release builds also use the GUI subsystem and start without a
+console window. Regenerate the icon with `python scripts/make-icon.py` if the
+artwork changes.
+
 ## Checks
 
 Run these before opening a pull request:

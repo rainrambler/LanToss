@@ -5,6 +5,14 @@ All notable changes are documented here. This project follows
 
 ## [Unreleased]
 
+### Added
+
+- Windows executables embed `assets/lantoss.ico`, so Explorer, the taskbar and
+  the native window all show the LanToss icon instead of the generic Rust icon.
+- Release builds use the Windows GUI subsystem: double-clicking `lantoss.exe`
+  only opens the native window. Starting it from a terminal re-attaches to that
+  console, so the startup banner, logs and CLI output stay visible.
+
 ### Fixed
 
 - Trusting a device from the receive prompt now also enables
