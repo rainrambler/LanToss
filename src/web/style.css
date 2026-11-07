@@ -459,6 +459,91 @@ html.touch .dropzone > span.touch-only { display: block; }
 .message-row input:focus { border-color: rgba(229, 72, 77, 0.5); }
 .message-row input::placeholder { color: var(--muted-2); }
 
+/* ---------- send mode tabs ---------- */
+
+.send-tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.send-tab {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s;
+}
+
+.send-tab:hover { color: var(--text); }
+.send-tab.is-active { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- text message composer ---------- */
+
+#textPane { margin-top: 2px; }
+
+#textInput {
+  width: 100%;
+  min-height: 152px;
+  padding: 12px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.34);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.65;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+#textInput:focus { border-color: rgba(229, 72, 77, 0.5); }
+/* The border already shows focus; the global ring would double it. */
+#textInput:focus-visible { outline: none; }
+#textInput::placeholder { color: var(--muted-2); }
+#textInput.over-limit { border-color: var(--danger); }
+
+.text-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; color: var(--muted-2); font-size: 10px; }
+.text-meta .over-limit { color: var(--danger); }
+
+/* ---------- text message dialog ---------- */
+
+.text-modal { width: min(560px, 100%); }
+.text-modal-meta { margin: 4px 0 12px; color: var(--muted-2); font-size: 10px; font-family: var(--mono); }
+
+.text-bubble {
+  margin: 0;
+  max-height: min(46vh, 420px);
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.32);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+.incoming-text-hint { align-items: flex-start; }
+.incoming-text-hint small { display: block; margin-top: 2px; line-height: 1.5; white-space: normal; }
+.transfer-card.is-text .transfer-direction { background: var(--steel-soft); color: var(--steel); }
+/* Dialogs move focus to themselves on open; a ring around the whole panel reads
+   as an error state, so only the controls inside keep their focus ring. */
+.modal:focus-visible { outline: none; }
+
 .send-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .selected-peer { min-width: 0; flex: 1; }
 .selected-peer-empty { color: var(--muted-2); font-size: 11px; }
@@ -860,6 +945,12 @@ section { scroll-margin-top: 20px; }
   .send-card h2 { font-size: 18px; }
   .section-kicker { font-size: 10px; letter-spacing: 0.18em; }
   .send-target-badge { max-width: 130px; padding: 6px 9px; font-size: 11px; }
+
+  .send-tabs { display: flex; width: 100%; }
+  .send-tab { flex: 1; min-height: 40px; font-size: 13px; }
+  #textInput { min-height: 148px; font-size: 14px; }
+  .text-meta { font-size: 11px; }
+  .text-bubble { max-height: 38vh; font-size: 12px; }
 
   .dropzone { min-height: 148px; padding: 18px 14px; }
   .dropzone strong { font-size: 15px; }

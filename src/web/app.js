@@ -13,6 +13,48 @@ let selectedFiles = [];
 let incomingModalId = null;
 let dragDepth = 0;
 let refreshTimer = null;
+let sendMode = "files";
+let textModalTransferId = null;
+
+const MAX_TEXT_BYTES = 128 * 1024;
+const TEXT_STORE_PREFIX = "lantoss:text:";
+const TEXT_STORE_INDEX = "lantoss:text:index";
+
+/** A text message is a one-file transfer with `kind: "text"`. */
+function isTextTransfer(transfer) {
+  return (transfer?.files || []).some((file) => file.kind === "text");
+}
+
+/**
+ * Text sent from this device is not kept by the daemon (it streams straight to
+ * the peer), so the sender's own copy lives in localStorage to keep history
+ * previews working after a reload.
+ */
+function rememberSentText(id, text) {
+  try {
+    localStorage.setItem(TEXT_STORE_PREFIX + id, text);
+    const ids = JSON.parse(localStorage.getItem(TEXT_STORE_INDEX) || "[]");
+    ids.push(id);
+    while (ids.length > 30) {
+      localStorage.removeItem(TEXT_STORE_PREFIX + ids.shift());
+    }
+    localStorage.setItem(TEXT_STORE_INDEX, JSON.stringify(ids));
+  } catch {
+    /* storage disabled or full: the transfer itself already succeeded */
+  }
+}
+
+function loadSentText(id) {
+  try {
+    return localStorage.getItem(TEXT_STORE_PREFIX + id);
+  } catch {
+    return null;
+  }
+}
+
+function textByteLength(text) {
+  return new TextEncoder().encode(text).length;
+}
 
 const STATUS_LABELS = {
   pending: "等待确认",
@@ -35,6 +77,7 @@ async function init() {
     document.documentElement.classList.add("touch");
   }
   bindEvents();
+  renderTextCounter();
   try {
     await refresh();
   } catch (err) {
@@ -182,10 +225,37 @@ function renderPeers() {
 
 function renderSendState() {
   const busy = uploads.size > 0;
-  const canSend = Boolean(selectedPeerId) && selectedFiles.length > 0 && !busy;
+  const text = $("textInput").value;
+  const textReady = sendMode === "text" && text.trim().length > 0 && textByteLength(text) <= MAX_TEXT_BYTES;
+  const canSend = Boolean(selectedPeerId) && !busy
+    && (sendMode === "text" ? textReady : selectedFiles.length > 0);
   const button = $("sendBtn");
   button.disabled = !canSend;
-  button.querySelector("span").textContent = busy ? "发送中…" : "发送";
+  button.querySelector("span").textContent = busy ? "发送中…" : (sendMode === "text" ? "发送文本" : "发送");
+}
+
+function renderTextCounter() {
+  const text = $("textInput").value;
+  const bytes = textByteLength(text);
+  const counter = $("textCounter");
+  counter.textContent = `${text.length} 字 · ${formatBytes(bytes)}`;
+  counter.classList.toggle("over-limit", bytes > MAX_TEXT_BYTES);
+  $("textInput").classList.toggle("over-limit", bytes > MAX_TEXT_BYTES);
+}
+
+function setSendMode(mode) {
+  sendMode = mode === "text" ? "text" : "files";
+  const isText = sendMode === "text";
+  $("filesPane").hidden = isText;
+  $("textPane").hidden = !isText;
+  $("modeFilesBtn").classList.toggle("is-active", !isText);
+  $("modeTextBtn").classList.toggle("is-active", isText);
+  $("modeFilesBtn").setAttribute("aria-selected", String(!isText));
+  $("modeTextBtn").setAttribute("aria-selected", String(isText));
+  $("sendTitle").textContent = isText ? "发送文本" : "发送文件";
+  if (isText) setTimeout(() => $("textInput").focus(), 20);
+  renderTextCounter();
+  renderSendState();
 }
 
 function renderFiles() {
@@ -229,6 +299,7 @@ function renderTransfers() {
 
 function transferCard(t) {
   const incoming = t.direction === "incoming";
+  const text = isTextTransfer(t);
   const percent = t.totalSize === 0
     ? (t.status === "completed" ? 100 : 0)
     : Math.max(0, Math.min(100, Math.round((t.transferred / t.totalSize) * 100)));
@@ -245,23 +316,28 @@ function transferCard(t) {
   } else if (canCancel) {
     actions = `<button class="pill-button danger" data-transfer-action="cancel" data-id="${esc(t.id)}">取消</button>`;
   }
-  if (incoming && t.status === "completed" && t.saveDir) {
+  if (text && t.status === "completed") {
+    actions = `<button class="pill-button" data-transfer-action="text" data-id="${esc(t.id)}">查看文本</button>`;
+    if (incoming && t.saveDir) {
+      actions += `<button class="pill-button" data-transfer-action="open" data-id="${esc(t.id)}">打开文件夹</button>`;
+    }
+  } else if (incoming && t.status === "completed" && t.saveDir) {
     actions = `<button class="pill-button" data-transfer-action="open" data-id="${esc(t.id)}">打开文件夹</button>`;
   }
 
   return `
-    <article class="transfer-card ${incoming ? "incoming" : "outgoing"} ${t.status}">
-      <div class="transfer-direction" aria-hidden="true">${incoming ? "↓" : "↑"}</div>
+    <article class="transfer-card ${incoming ? "incoming" : "outgoing"} ${t.status}${text ? " is-text" : ""}">
+      <div class="transfer-direction" aria-hidden="true">${text ? "¶" : (incoming ? "↓" : "↑")}</div>
       <div class="transfer-main">
         <div class="transfer-title">
           <strong>${incoming ? "来自" : "发送给"} ${esc(t.peerAlias)}</strong>
           <span class="status-text ${t.status}">${statusLabel(t.status)}</span>
         </div>
         <div class="transfer-sub">
-          <span>${t.files.length} 个文件</span>
+          <span>${text ? "文本消息" : `${t.files.length} 个文件`}</span>
           <span class="dot-sep">·</span>
           <span>${formatBytes(t.totalSize)}</span>
-          ${current ? `<span class="dot-sep">·</span><span>${esc(current.name)}</span>` : ""}
+          ${!text && current ? `<span class="dot-sep">·</span><span>${esc(current.name)}</span>` : ""}
           <span class="dot-sep">·</span>
           <span>${esc(t.peerAddress || t.peerAlias)}</span>
         </div>
@@ -284,18 +360,24 @@ function renderHistory() {
   $("historyEmpty").hidden = transfers.length > 0;
   $("historyList").innerHTML = transfers.map((t) => {
     const incoming = t.direction === "incoming";
+    const text = isTextTransfer(t);
+    const canPreview = text && t.status === "completed";
     const canOpen = incoming && t.status === "completed" && t.saveDir;
+    const action = canPreview
+      ? `<button class="history-action" type="button" title="查看文本"
+                 data-history-action="text" data-id="${esc(t.id)}">≡</button>`
+      : `<button class="history-action" type="button" title="${canOpen ? "打开文件夹" : "删除记录"}"
+                 data-history-action="${canOpen ? "open" : "delete"}" data-id="${esc(t.id)}">${canOpen ? "↗" : "×"}</button>`;
     return `
       <div class="history-row">
-        <span class="history-icon">${incoming ? "↓" : "↑"}</span>
+        <span class="history-icon">${text ? "¶" : (incoming ? "↓" : "↑")}</span>
         <span class="history-main">
-          <strong>${esc(t.peerAlias)} · ${t.files.length} 个文件</strong>
+          <strong>${esc(t.peerAlias)} · ${text ? "文本消息" : `${t.files.length} 个文件`}</strong>
           <small><span class="status-text ${t.status}">${statusLabel(t.status)}</span> · ${incoming ? "接收" : "发送"}</small>
         </span>
         <span class="history-size">${formatBytes(t.totalSize)}</span>
         <span class="history-date">${formatDate(t.updatedAt)}</span>
-        <button class="history-action" type="button" title="${canOpen ? "打开文件夹" : "删除记录"}"
-                data-history-action="${canOpen ? "open" : "delete"}" data-id="${esc(t.id)}">${canOpen ? "↗" : "×"}</button>
+        ${action}
       </div>`;
   }).join("");
 }
@@ -315,7 +397,12 @@ function maybeShowIncoming() {
     if (dismissedIncoming.has(transfer.id) || notifiedIncoming.has(transfer.id)) continue;
     notifiedIncoming.add(transfer.id);
     if (incomingModalId || otherModalOpen) {
-      toast(`「${transfer.peerAlias}」想发送 ${transfer.files.length} 个文件`, "warn");
+      toast(
+        isTextTransfer(transfer)
+          ? `「${transfer.peerAlias}」想发送一段文本`
+          : `「${transfer.peerAlias}」想发送 ${transfer.files.length} 个文件`,
+        "warn",
+      );
     }
   }
   if (incomingModalId || otherModalOpen) return;
@@ -326,10 +413,15 @@ function maybeShowIncoming() {
 function openIncoming(id) {
   const transfer = state?.transfers?.find((t) => t.id === id);
   if (!transfer) return;
+  const text = isTextTransfer(transfer);
   incomingModalId = id;
   $("incomingSender").textContent = transfer.peerAlias;
-  $("incomingSummary").textContent = `${transfer.files.length} 个文件 · ${formatBytes(transfer.totalSize)}`;
+  $("incomingSummary").textContent = text
+    ? `文本消息 · ${formatBytes(transfer.totalSize)}`
+    : `${transfer.files.length} 个文件 · ${formatBytes(transfer.totalSize)}`;
   $("incomingAddress").textContent = transfer.peerAddress || "局域网设备";
+  $("incomingVerb").textContent = text ? "想发送一段文本" : "想发送文件";
+  $("acceptBtn").querySelector("span").textContent = text ? "接收文本" : "接收文件";
   const message = $("incomingMessage");
   if (transfer.message) {
     message.hidden = false;
@@ -339,8 +431,20 @@ function openIncoming(id) {
     message.textContent = "";
   }
   $("incomingFingerprint").textContent = groupFingerprint(transfer.peerFingerprint);
-  const files = transfer.files.slice(0, 7);
-  $("incomingFiles").innerHTML = files.map((file) => `
+  if (text) {
+    // The body only arrives after accepting (it streams like a file), so the
+    // dialog shows what is coming instead of the text itself.
+    $("incomingFiles").innerHTML = `
+      <li class="incoming-text-hint">
+        <span class="file-icon">¶</span>
+        <span class="file-copy">
+          <strong>文本消息</strong>
+          <small>接收后可查看全文并复制，同时会存成 ${esc(transfer.files[0]?.name || "txt")}</small>
+        </span>
+      </li>`;
+  } else {
+    const files = transfer.files.slice(0, 7);
+    $("incomingFiles").innerHTML = files.map((file) => `
     <li>
       <span class="file-icon">${esc(extension(file.name))}</span>
       <span class="file-copy"><strong>${esc(file.name)}</strong>${file.relativePath !== file.name ? `<small>${esc(file.relativePath)}</small>` : ""}</span>
@@ -348,6 +452,7 @@ function openIncoming(id) {
     </li>`).join("") + (transfer.files.length > files.length
       ? `<li><span class="file-copy"><small>另有 ${transfer.files.length - files.length} 个文件…</small></span></li>`
       : "");
+  }
   // Only pre-check when this device would already be accepted unattended, so
   // accepting never silently turns the global auto-accept switch back on for
   // someone who deliberately turned it off.
@@ -417,7 +522,12 @@ async function declineIncoming() {
 /* ------------------------------------------------------------------ */
 
 async function startSend() {
-  if (!selectedPeerId || !selectedFiles.length || uploads.size) return;
+  if (!selectedPeerId || uploads.size) return;
+  if (sendMode === "text") {
+    await sendText($("textInput").value);
+    return;
+  }
+  if (!selectedFiles.length) return;
   const peer = state.peers.find((p) => p.id === selectedPeerId);
   const files = selectedFiles.slice();
   const payload = {
@@ -447,6 +557,73 @@ async function startSend() {
     runUpload(transfer.id, files);
   } catch (err) {
     toast(err.message, "error");
+    renderSendState();
+    refresh().catch(() => {});
+  }
+}
+
+async function sendText(text) {
+  const body = text.trim();
+  if (!selectedPeerId || !body || uploads.size) return;
+  const bytes = new TextEncoder().encode(body);
+  if (bytes.length > MAX_TEXT_BYTES) {
+    toast(`文本超过 ${formatBytes(MAX_TEXT_BYTES)}，请改用文件发送`, "error");
+    return;
+  }
+  const peer = state.peers.find((p) => p.id === selectedPeerId);
+  const now = new Date();
+  const pad = (value) => String(value).padStart(2, "0");
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const name = `文本-${stamp}.txt`;
+
+  const sendButton = $("sendBtn");
+  sendButton.disabled = true;
+  sendButton.querySelector("span").textContent = "准备中…";
+  try {
+    const result = await api("/api/outgoing", {
+      method: "POST",
+      body: {
+        peerId: selectedPeerId,
+        files: [{
+          name,
+          relativePath: name,
+          size: bytes.byteLength,
+          mime: "text/plain",
+          kind: "text",
+        }],
+      },
+    });
+    const transfer = result.transfer;
+    rememberSentText(transfer.id, body);
+    $("textInput").value = "";
+    renderTextCounter();
+    renderSendState();
+    toast(`已向 ${peer?.alias || transfer.peerAlias} 发送文本，等待对方确认`, "warn");
+    await refresh();
+    await runTextUpload(transfer.id, bytes);
+  } catch (err) {
+    toast(err.message, "error");
+    renderSendState();
+    refresh().catch(() => {});
+  }
+}
+
+async function runTextUpload(transferId, bytes) {
+  uploads.set(transferId, true);
+  renderSendState();
+  try {
+    const accepted = await waitForAccepted(transferId);
+    if (!accepted) return;
+    await api(`/api/outgoing/${encodeURIComponent(transferId)}/files/0`, {
+      method: "PUT",
+      body: new Blob([bytes], { type: "text/plain" }),
+    });
+    await api(`/api/outgoing/${encodeURIComponent(transferId)}/complete`, { method: "POST" });
+    toast("文本已发送", "success");
+  } catch (err) {
+    toast(err.message, "error");
+  } finally {
+    uploads.delete(transferId);
     renderSendState();
     refresh().catch(() => {});
   }
@@ -725,7 +902,7 @@ function closeModal(id) {
 }
 
 function syncModalClass() {
-  const anyOpen = ["incomingModal", "settingsModal", "addPeerModal"].some((key) => !$(key).hidden);
+  const anyOpen = ["incomingModal", "settingsModal", "addPeerModal", "textModal"].some((key) => !$(key).hidden);
   document.body.classList.toggle("modal-open", anyOpen);
 }
 
@@ -780,6 +957,23 @@ function bindEvents() {
   $("acceptBtn").addEventListener("click", acceptIncoming);
   $("declineBtn").addEventListener("click", declineIncoming);
   $("laterBtn").addEventListener("click", () => closeIncoming(true));
+
+  document.querySelectorAll("[data-send-mode]").forEach((button) => {
+    button.addEventListener("click", () => setSendMode(button.dataset.sendMode));
+  });
+  $("textInput").addEventListener("input", () => {
+    renderTextCounter();
+    renderSendState();
+  });
+  $("copyTextBtn").addEventListener("click", async () => {
+    const text = $("textModalBody").textContent;
+    try {
+      await copyText(text);
+      toast("文本已复制", "success");
+    } catch {
+      toast("复制失败，请手动选择复制", "error");
+    }
+  });
   $("refreshDiscoveryBtn").addEventListener("click", async () => {
     toast("正在刷新设备列表…", "warn");
     await refresh().catch(() => {});
@@ -799,6 +993,7 @@ function bindEvents() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       if (!$("incomingModal").hidden) closeIncoming(true);
+      else if (!$("textModal").hidden) closeModal("textModal");
       else if (!$("addPeerModal").hidden) closeModal("addPeerModal");
       else if (!$("settingsModal").hidden) closeModal("settingsModal");
     }
@@ -849,13 +1044,16 @@ function bindEvents() {
       }
     } else if (action === "open") {
       openFolder(id);
+    } else if (action === "text") {
+      await openTextModal(id);
     }
   });
 
   $("historyList").addEventListener("click", async (event) => {
     const button = event.target.closest("[data-history-action]");
     if (!button) return;
-    if (button.dataset.historyAction === "open") openFolder(button.dataset.id);
+    if (button.dataset.historyAction === "text") await openTextModal(button.dataset.id);
+    else if (button.dataset.historyAction === "open") openFolder(button.dataset.id);
     else await deleteHistory(button.dataset.id);
   });
 }
@@ -866,6 +1064,41 @@ async function openFolder(id) {
   } catch (err) {
     toast(err.message, "error");
   }
+}
+
+/** Shows a sent or received text message with a copy button. */
+async function openTextModal(id) {
+  const transfer = state?.transfers?.find((t) => t.id === id);
+  if (!transfer) return;
+  let text = null;
+  if (transfer.direction === "incoming") {
+    try {
+      const result = await api(`/api/incoming/${encodeURIComponent(id)}/text`);
+      text = result?.text ?? null;
+    } catch (err) {
+      toast(err.message, "error");
+      return;
+    }
+  } else {
+    text = loadSentText(id);
+  }
+  if (text == null) {
+    toast("文本内容已不可用", "warn");
+    return;
+  }
+  textModalTransferId = id;
+  $("textModalMeta").textContent = `${transfer.peerAlias} · ${formatBytes(textByteLength(text))}`;
+  // textContent, never innerHTML: the peer controls this string.
+  $("textModalBody").textContent = text;
+  $("textModal").hidden = false;
+  syncModalClass();
+  setTimeout(() => {
+    try {
+      $("textModal").querySelector(".modal")?.focus({ preventScroll: true });
+    } catch {
+      /* older WebViews reject the options object */
+    }
+  }, 30);
 }
 
 async function deleteHistory(id) {

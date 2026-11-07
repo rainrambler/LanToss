@@ -290,6 +290,7 @@ impl NativeApp {
                     relative_path: file.relative_path.clone(),
                     size: file.size,
                     mime: file.mime.clone(),
+                    kind: None,
                 })
                 .collect();
             let view = match state.create_outgoing(&peer_id, metas, message).await {
@@ -1985,6 +1986,7 @@ mod tests {
                     relative_path: local.relative_path.clone(),
                     size: local.size,
                     mime: local.mime.clone(),
+                    kind: None,
                 }],
                 Some("native job".into()),
             )

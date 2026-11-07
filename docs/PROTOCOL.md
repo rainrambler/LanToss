@@ -50,6 +50,11 @@ require `X-Transfer-Token`, a random per-transfer secret sent in the request.
 | `POST` | `/api/v1/transfers/{id}/complete` | finalize after all files |
 | `POST` | `/api/v1/transfers/{id}/cancel` | cancel |
 
+The **local** UI API additionally exposes `GET /api/incoming/{id}/text`, which
+returns `{ "text": "..." }` for a received text message (read back from the saved
+`.txt`, capped at 128 KiB). It is deliberately not part of `Snapshot`, which is
+pushed over SSE every few frames.
+
 ### Create request
 
 `POST /api/v1/transfers` body:
@@ -78,6 +83,26 @@ require `X-Transfer-Token`, a random per-transfer secret sent in the request.
   "message": "optional"
 }
 ```
+
+A text message is a **single-file transfer** whose entry carries `"kind": "text"`:
+
+```json
+"files": [{
+  "name": "文本-20261106-2110.txt",
+  "relativePath": "文本-20261106-2110.txt",
+  "size": 149,
+  "mime": "text/plain",
+  "kind": "text"
+}]
+```
+
+- `kind` is optional and defaults to a regular file. Because the field is
+  additive, a peer that predates it simply saves the `.txt` and still works.
+- Text is limited to 128 KiB (`MAX_TEXT_BYTES`), must be the only entry, and
+  always uses `text/plain`. Unknown `kind` values are treated as regular files
+  so a future marker never blocks a transfer.
+- The body is uploaded through the normal `PUT .../files/0` stream, so there is
+  no separate endpoint and no inline payload in the create request.
 
 The receiver answers `202 Accepted` with `{ "id": "...", "status": "pending" }`.
 The sender polls until `accepted`, then uploads files in order.

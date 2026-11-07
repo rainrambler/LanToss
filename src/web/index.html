@@ -65,32 +65,50 @@
             <div class="send-target-badge" id="sendTargetBadge">未选择设备</div>
           </div>
 
-          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="拖入文件或文件夹，或点击选择">
-            <div class="drop-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-            </div>
-            <strong class="mouse-only">拖入文件或文件夹</strong>
-            <strong class="touch-only">选择要发送的文件</strong>
-            <span class="mouse-only">或从下面选择，支持整个目录</span>
-            <span class="touch-only">支持多选，选好后点发送</span>
-            <div class="drop-actions">
-              <button class="soft-button" id="chooseFilesBtn" type="button">选择文件</button>
-              <button class="soft-button" id="chooseFolderBtn" type="button">选择文件夹</button>
-            </div>
-            <input id="fileInput" type="file" multiple hidden>
-            <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
+          <div class="send-tabs" role="tablist" aria-label="发送类型">
+            <button class="send-tab is-active" id="modeFilesBtn" type="button" role="tab"
+                    aria-selected="true" aria-controls="filesPane" data-send-mode="files">文件</button>
+            <button class="send-tab" id="modeTextBtn" type="button" role="tab"
+                    aria-selected="false" aria-controls="textPane" data-send-mode="text">文本</button>
           </div>
 
-          <div class="selection" id="selection" hidden>
-            <div class="selection-head">
-              <span id="fileSummary">已选择 0 个文件</span>
-              <button class="text-button" id="clearFilesBtn" type="button">清空</button>
+          <div id="filesPane">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="拖入文件或文件夹，或点击选择">
+              <div class="drop-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              </div>
+              <strong class="mouse-only">拖入文件或文件夹</strong>
+              <strong class="touch-only">选择要发送的文件</strong>
+              <span class="mouse-only">或从下面选择，支持整个目录</span>
+              <span class="touch-only">支持多选，选好后点发送</span>
+              <div class="drop-actions">
+                <button class="soft-button" id="chooseFilesBtn" type="button">选择文件</button>
+                <button class="soft-button" id="chooseFolderBtn" type="button">选择文件夹</button>
+              </div>
+              <input id="fileInput" type="file" multiple hidden>
+              <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
             </div>
-            <ul class="file-list" id="fileList"></ul>
+
+            <div class="selection" id="selection" hidden>
+              <div class="selection-head">
+                <span id="fileSummary">已选择 0 个文件</span>
+                <button class="text-button" id="clearFilesBtn" type="button">清空</button>
+              </div>
+              <ul class="file-list" id="fileList"></ul>
+            </div>
+
+            <div class="message-row">
+              <input id="messageInput" type="text" maxlength="500" placeholder="附一句话（可选）" autocomplete="off">
+            </div>
           </div>
 
-          <div class="message-row">
-            <input id="messageInput" type="text" maxlength="500" placeholder="附一句话（可选）" autocomplete="off">
+          <div id="textPane" hidden>
+            <textarea id="textInput" rows="6" spellcheck="false"
+                      placeholder="粘贴或输入要发送的文本…"></textarea>
+            <div class="text-meta">
+              <span id="textCounter">0 字 · 0 B</span>
+              <span>上限 128 KB，接收方会存成 .txt</span>
+            </div>
           </div>
 
           <div class="send-footer">
@@ -170,7 +188,7 @@
         <svg viewBox="0 0 24 24"><path d="M12 3v13"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
       </div>
       <span class="section-kicker">INCOMING</span>
-      <h2 id="incomingTitle"><span id="incomingSender">对方</span> 想发送文件</h2>
+      <h2 id="incomingTitle"><span id="incomingSender">对方</span> <span id="incomingVerb">想发送文件</span></h2>
       <p class="incoming-meta"><span id="incomingSummary">0 个文件</span> <span class="dot-sep">·</span> <span id="incomingAddress">—</span></p>
       <p class="incoming-message" id="incomingMessage" hidden></p>
       <ul class="incoming-files" id="incomingFiles"></ul>
@@ -254,6 +272,20 @@
           <button class="mini-button" id="copyFingerprintBtn" type="button">复制</button>
         </div>
         <p class="identity-note">双方首次连接会固定此指纹；指纹变化时将拒绝连接。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="textModal" hidden>
+    <div class="modal text-modal" role="dialog" aria-modal="true" aria-labelledby="textModalTitle" tabindex="-1">
+      <button class="modal-close" type="button" data-close="textModal" aria-label="关闭">×</button>
+      <span class="section-kicker">TEXT</span>
+      <h2 id="textModalTitle">文本消息</h2>
+      <p class="text-modal-meta" id="textModalMeta">—</p>
+      <pre class="text-bubble" id="textModalBody"></pre>
+      <div class="modal-actions">
+        <button class="ghost-button" type="button" data-close="textModal">关闭</button>
+        <button class="primary-button" id="copyTextBtn" type="button">复制文本</button>
       </div>
     </div>
   </div>

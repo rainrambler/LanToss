@@ -7,6 +7,11 @@ All notable changes are documented here. This project follows
 
 ### Added
 
+- Text messages: the send card gained a 文件 / 文本 switch, and a pasted message
+  is delivered as a one-file transfer carrying `kind: "text"`. The receiver can
+  read the full text and copy it from the transfer card or history; the message
+  is also stored as a `.txt` in the receive folder. Peers that predate the field
+  simply receive a `.txt`, so mixed-version transfers keep working.
 - Windows executables embed `assets/lantoss.ico`, so Explorer, the taskbar and
   the native window all show the LanToss icon instead of the generic Rust icon.
 - Release builds use the Windows GUI subsystem: double-clicking `lantoss.exe`
@@ -15,6 +20,11 @@ All notable changes are documented here. This project follows
 
 ### Fixed
 
+- The native desktop window now talks to the real system clipboard. eframe was
+  built with `default-features = false` and without its `clipboard` feature, so
+  egui fell back to an in-process buffer: Ctrl+V could not paste text copied
+  from other apps (and Ctrl+C did not reach them) in any field, including the
+  "附一句话" message box and the settings inputs.
 - Trusting a device from the receive prompt now also enables
   `autoAcceptTrusted`, so the next transfer from that device really is accepted
   without another confirmation.

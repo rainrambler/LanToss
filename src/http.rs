@@ -534,6 +534,11 @@ async fn handle_local(req: Request<Incoming>, state: Arc<AppState>) -> Resp {
                 Err(err) => error_response(StatusCode::CONFLICT, &err.to_string()),
             }
         }
+        (Method::GET, ["api", "incoming", id, "text"]) => match state.transfer_text(id) {
+            Ok(Some(text)) => json_response(StatusCode::OK, serde_json::json!({ "text": text })),
+            Ok(None) => error_response(StatusCode::NOT_FOUND, "该任务不是文本消息"),
+            Err(err) => error_response(StatusCode::NOT_FOUND, &err.to_string()),
+        },
         (Method::POST, ["api", "incoming", id, "accept"]) => {
             let body = match read_json::<AcceptRequest>(req, 16 * 1024).await {
                 Ok(body) => body,

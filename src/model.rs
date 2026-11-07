@@ -12,6 +12,11 @@ pub const DISCOVERY_PORT: u16 = 53317;
 pub const DISCOVERY_GROUP: [u8; 4] = [239, 255, 77, 77];
 pub const MAX_FILES: usize = 4096;
 pub const MAX_RELATIVE_PATH: usize = 1024;
+/// Largest text message accepted. Text rides the normal file upload path, so it
+/// has to stay small enough to be buffered in memory by the UI and history.
+pub const MAX_TEXT_BYTES: u64 = 128 * 1024;
+/// `kind` marker for a text message sent as a one-file transfer.
+pub const KIND_TEXT: &str = "text";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +38,10 @@ pub struct FileMeta {
     pub size: u64,
     #[serde(default)]
     pub mime: Option<String>,
+    /// `"text"` marks a clipboard-style message. Older peers ignore the field
+    /// and simply save the `.txt`, which keeps the protocol additive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -99,6 +108,8 @@ pub struct FileView {
     pub transferred: u64,
     #[serde(default)]
     pub mime: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

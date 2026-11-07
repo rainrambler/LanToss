@@ -478,6 +478,7 @@ async fn send_cli(
             relative_path: file.relative_path.clone(),
             size: file.size,
             mime: file.mime.clone(),
+            kind: None,
         })
         .collect();
     let prepared = AppState::prepare_files(metas)?;
@@ -494,6 +495,7 @@ async fn send_cli(
                 relative_path: file.relative_path.clone(),
                 size: file.size,
                 mime: file.mime.clone(),
+                kind: None,
             })
             .collect(),
         total_size,

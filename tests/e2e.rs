@@ -121,6 +121,25 @@ impl Instance {
         }
         panic!("transfer {id} did not reach {statuses:?}");
     }
+
+    async fn get_json(&self, path: &str) -> Value {
+        let (status, body) = local_request(
+            self.handle.ui_addr,
+            "GET",
+            path,
+            &self.handle.ui_token,
+            &[],
+            None,
+        )
+        .await;
+        assert_eq!(
+            status,
+            200,
+            "GET {path}: {}",
+            String::from_utf8_lossy(&body)
+        );
+        serde_json::from_slice(&body).expect("json response")
+    }
 }
 
 async fn local_request(
@@ -283,6 +302,71 @@ async fn two_instances_transfer_a_file_over_mutual_tls() {
     assert_eq!(std::fs::read(saved).unwrap(), contents2);
     let empty = find_file(save_dir, "empty.bin");
     assert_eq!(std::fs::metadata(empty).unwrap().len(), 0);
+
+    a.handle.shutdown().await;
+    b.handle.shutdown().await;
+}
+
+/// A text message is a one-file transfer carrying `kind: "text"`; the receiver
+/// saves the `.txt` and can read the content back through the local API.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn text_message_is_saved_as_txt_and_readable_on_the_receiver() {
+    let a = Instance::start("Text-A").await;
+    let b = Instance::start("Text-B").await;
+
+    let b_device = b.state().await["device"].clone();
+    let b_id = b_device["id"].as_str().unwrap().to_string();
+    let b_port = b.handle.api_addr.port();
+    a.post(
+        "/api/peers",
+        json!({ "address": format!("127.0.0.1:{b_port}") }),
+    )
+    .await;
+
+    let text = "第一行\n第二行 with <b>tags</b> & emoji 🎉";
+    let bytes = text.as_bytes();
+    let name = "text-20260101-000000.txt";
+    let created = a
+        .post(
+            "/api/outgoing",
+            json!({
+                "peerId": b_id,
+                "files": [{
+                    "name": name,
+                    "relativePath": name,
+                    "size": bytes.len(),
+                    "mime": "text/plain",
+                    "kind": "text"
+                }]
+            }),
+        )
+        .await;
+    let id = created["transfer"]["id"].as_str().unwrap().to_string();
+    assert_eq!(created["transfer"]["files"][0]["kind"], "text");
+
+    let pending = b.wait_for(&id, &["pending"]).await;
+    assert_eq!(pending["files"][0]["kind"], "text");
+    assert_eq!(pending["files"][0]["name"], name);
+
+    b.post(
+        &format!("/api/incoming/{id}/accept"),
+        json!({ "trust": false }),
+    )
+    .await;
+    a.wait_for(&id, &["accepted"]).await;
+    a.put_file(&format!("/api/outgoing/{id}/files/0"), bytes)
+        .await;
+    a.post(&format!("/api/outgoing/{id}/complete"), json!({}))
+        .await;
+
+    let completed = b.wait_for(&id, &["completed"]).await;
+    assert_eq!(completed["files"][0]["kind"], "text");
+    let save_dir = Path::new(completed["saveDir"].as_str().unwrap());
+    let saved = find_file(save_dir, name);
+    assert_eq!(std::fs::read(&saved).unwrap(), bytes);
+
+    let fetched = b.get_json(&format!("/api/incoming/{id}/text")).await;
+    assert_eq!(fetched["text"], text);
 
     a.handle.shutdown().await;
     b.handle.shutdown().await;

@@ -14,8 +14,8 @@ use crate::client::{self, LocalIdentity, PeerTarget};
 use crate::config::{AppPaths, SavedPeer, Settings, TrustedEntry, TrustedStore};
 use crate::model::{
     CompleteResponse, DeviceInfo, Direction, FileMeta, FileView, LocalDeviceView, PeerView,
-    RemoteStatus, Snapshot, TransferRequest, TransferStatus, TransferView, MAX_FILES, PROTOCOL,
-    VERSION,
+    RemoteStatus, Snapshot, TransferRequest, TransferStatus, TransferView, KIND_TEXT, MAX_FILES,
+    MAX_TEXT_BYTES, PROTOCOL, VERSION,
 };
 use crate::tls::CertMaterial;
 use crate::util::{
@@ -520,16 +520,36 @@ impl AppState {
             let rel = sanitize_relative_path(raw).context("文件路径不合法")?;
             let rel = Self::unique_relative(&rel, &mut used);
             let name = rel.rsplit('/').next().unwrap_or(&rel).to_string();
-            let mime = file
-                .mime
-                .filter(|m| !m.is_empty() && m.len() <= 120 && !m.chars().any(|c| c.is_control()));
+            // A "text" entry is an ordinary file on the wire; only the UI treats
+            // it differently. Unknown markers are ignored so a future kind never
+            // blocks an otherwise valid transfer.
+            let kind = match file.kind.as_deref() {
+                Some(KIND_TEXT) => {
+                    if file.size > MAX_TEXT_BYTES {
+                        bail!("文本消息过大（上限 {} KB）", MAX_TEXT_BYTES / 1024);
+                    }
+                    Some(KIND_TEXT.to_string())
+                }
+                _ => None,
+            };
+            let mime = if kind.is_some() {
+                Some("text/plain".to_string())
+            } else {
+                file.mime.filter(|m| {
+                    !m.is_empty() && m.len() <= 120 && !m.chars().any(|c| c.is_control())
+                })
+            };
             out.push(FileView {
                 name,
                 relative_path: rel,
                 size: file.size,
                 transferred: 0,
                 mime,
+                kind,
             });
+        }
+        if out.len() != 1 && out.iter().any(|file| file.kind.is_some()) {
+            bail!("文本消息不能与其他文件混合发送");
         }
         Ok(out)
     }
@@ -559,6 +579,7 @@ impl AppState {
                     relative_path: f.relative_path.clone(),
                     size: f.size,
                     mime: f.mime.clone(),
+                    kind: f.kind.clone(),
                 })
                 .collect(),
             total_size,
@@ -1217,6 +1238,52 @@ impl AppState {
             .and_then(|entry| entry.save_dir.clone())
     }
 
+    /// Text payload of a received message.
+    ///
+    /// Text messages are ordinary `.txt` files on the wire, so the content is
+    /// read back from the saved file on demand instead of being carried in
+    /// every state snapshot (which is pushed over SSE).
+    ///
+    /// Returns `Ok(None)` when the transfer has no text entry. The `Text` is
+    /// capped at [`MAX_TEXT_BYTES`]; older history entries resolve their path
+    /// from `save_dir` because `destinations` is not persisted.
+    pub fn transfer_text(&self, id: &str) -> Result<Option<String>> {
+        let (path, size) = {
+            let transfers = self.transfers.read().unwrap();
+            let entry = transfers.get(id).context("传输不存在")?;
+            let Some(index) = entry
+                .view
+                .files
+                .iter()
+                .position(|file| file.kind.as_deref() == Some(KIND_TEXT))
+            else {
+                return Ok(None);
+            };
+            let file = &entry.view.files[index];
+            if file.size > MAX_TEXT_BYTES {
+                bail!("文本消息过大");
+            }
+            let path = entry
+                .destinations
+                .get(index)
+                .cloned()
+                .or_else(|| {
+                    entry
+                        .view
+                        .save_dir
+                        .as_ref()
+                        .map(|dir| Path::new(dir).join(&file.relative_path))
+                })
+                .context("文本文件尚未保存")?;
+            (path, file.size)
+        };
+        let data = std::fs::read(&path).context("读取文本失败")?;
+        if data.len() as u64 > MAX_TEXT_BYTES || size > MAX_TEXT_BYTES {
+            bail!("文本消息过大");
+        }
+        Ok(Some(String::from_utf8_lossy(&data).into_owned()))
+    }
+
     pub fn open_folder(&self, id: &str) -> Result<()> {
         let dir = self.save_dir_for(id).context("该任务没有保存目录")?;
         if !dir.exists() {
@@ -1430,6 +1497,7 @@ mod tests {
             relative_path: path.to_string(),
             size: 10,
             mime: None,
+            kind: None,
         }
     }
 
@@ -1476,5 +1544,37 @@ mod tests {
         assert_eq!(files.len(), 3);
         assert_eq!(files[1].relative_path, "a (2).txt");
         assert_eq!(files[2].relative_path, "dir/a.txt");
+    }
+
+    #[test]
+    fn text_messages_are_single_and_size_limited() {
+        let text = |size: u64| FileMeta {
+            name: "text-20260101-000000.txt".to_string(),
+            relative_path: "text-20260101-000000.txt".to_string(),
+            size,
+            mime: None,
+            kind: Some(KIND_TEXT.to_string()),
+        };
+
+        let prepared = AppState::prepare_files(vec![text(5)]).unwrap();
+        assert_eq!(prepared.len(), 1);
+        assert_eq!(prepared[0].kind.as_deref(), Some(KIND_TEXT));
+        // The marker decides the MIME type, whatever the sender claimed.
+        assert_eq!(prepared[0].mime.as_deref(), Some("text/plain"));
+
+        assert!(AppState::prepare_files(vec![text(MAX_TEXT_BYTES + 1)]).is_err());
+        assert!(AppState::prepare_files(vec![text(5), meta("a.txt", "a.txt")]).is_err());
+
+        // Regular files keep `kind = None` and their own MIME type.
+        let files = AppState::prepare_files(vec![meta("a.txt", "a.txt")]).unwrap();
+        assert!(files[0].kind.is_none());
+
+        // Unknown markers from a future peer must not block the transfer.
+        let future = FileMeta {
+            kind: Some("future".to_string()),
+            ..meta("f.bin", "f.bin")
+        };
+        let files = AppState::prepare_files(vec![future]).unwrap();
+        assert!(files[0].kind.is_none());
     }
 }
