@@ -4,6 +4,7 @@ pub mod client;
 pub mod config;
 pub mod discovery;
 pub mod http;
+pub mod i18n;
 pub mod model;
 #[cfg(feature = "native")]
 pub mod native;

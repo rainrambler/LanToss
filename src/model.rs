@@ -251,6 +251,8 @@ pub struct SettingsPatch {
     pub auto_accept_trusted: Option<bool>,
     #[serde(default)]
     pub open_folder_on_complete: Option<bool>,
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

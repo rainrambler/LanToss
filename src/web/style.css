@@ -218,6 +218,7 @@ body::before {
 }
 
 .icon-button:hover { color: var(--text); border-color: var(--line-strong); transform: translateY(-1px); }
+.lang-button { font-family: inherit; font-size: 11px; font-weight: 650; letter-spacing: 0.02em; }
 .icon-button svg, .soft-button svg, .primary-button svg, .mini-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- hero ---------- */
@@ -1043,6 +1044,12 @@ section { scroll-margin-top: 20px; }
 
   .toast-stack { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: 12px; align-items: stretch; }
   .toast { max-width: none; padding: 12px 14px; font-size: 12px; }
+}
+
+@media (max-width: 420px) {
+  /* Keep the language and settings buttons reachable on narrow phones. */
+  .brand-text { display: none; }
+  .lang-button { width: 38px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

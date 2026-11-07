@@ -18,6 +18,7 @@ use tracing_subscriber::EnvFilter;
 use lantoss::client::{self, LocalIdentity, PeerTarget};
 use lantoss::config::{AppPaths, Settings};
 use lantoss::http::{self, ServerOptions};
+use lantoss::i18n::{pick, pick_owned, Lang};
 use lantoss::model::{
     CompleteResponse, DeviceInfo, FileMeta, RemoteStatus, TransferRequest, TransferStatus,
     PROTOCOL, VERSION,
@@ -250,6 +251,7 @@ async fn run() -> Result<()> {
         settings.download_dir = dir.clone();
     }
     settings = settings.validate();
+    let lang = Lang::from_code(&settings.language);
     std::fs::create_dir_all(&settings.download_dir).ok();
 
     let local_ip = detect_local_ip().await;
@@ -320,39 +322,73 @@ async fn run() -> Result<()> {
     let ui_url = format!("http://127.0.0.1:{}", handle.ui_addr.port());
     let api = format_address(&local_ip, handle.api_addr.port());
     println!();
-    println!("  LanToss 已启动");
+    println!("  {}", pick(lang, "LanToss 已启动", "LanToss started"));
     println!("  ─────────────────────────────────────────");
     println!(
-        "  本机      {}  ({})",
+        "  {}      {}  ({})",
+        pick(lang, "本机", "Device"),
         handle.state.local_info().alias,
         local_ip
     );
-    println!("  界面      {ui_url}");
-    println!("  传输      https://{api}");
+    println!("  {}      {ui_url}", pick(lang, "界面", "UI"));
+    println!("  {}      https://{api}", pick(lang, "传输", "Transfer"));
     println!(
-        "  保存到    {}",
+        "  {}    {}",
+        pick(lang, "保存到", "Save to"),
         handle.state.settings().download_dir.display()
     );
-    println!("  配置      {}", handle.state.paths.root.display());
-    println!("  指纹      {}", display_fingerprint(&cert.fingerprint));
+    println!(
+        "  {}      {}",
+        pick(lang, "配置", "Config"),
+        handle.state.paths.root.display()
+    );
+    println!(
+        "  {}      {}",
+        pick(lang, "指纹", "Fingerprint"),
+        display_fingerprint(&cert.fingerprint)
+    );
     println!("  ─────────────────────────────────────────");
-    println!("  关闭窗口或按 Ctrl+C 退出\n");
+    println!(
+        "  {}\n",
+        pick(
+            lang,
+            "关闭窗口或按 Ctrl+C 退出",
+            "Close the window or press Ctrl+C to quit"
+        )
+    );
 
     if use_native {
         #[cfg(feature = "native")]
         {
-            println!("  正在打开原生界面…\n");
+            println!(
+                "  {}\n",
+                pick(lang, "正在打开原生界面…", "Opening the native window…")
+            );
             match lantoss::native::run(Arc::clone(&handle.state), tokio::runtime::Handle::current())
             {
                 Ok(()) => {
-                    println!("\n正在关闭…");
+                    println!("\n{}", pick(lang, "正在关闭…", "Shutting down…"));
                     handle.shutdown().await;
                     return Ok(());
                 }
                 Err(err) => {
-                    tracing::error!("原生界面启动失败: {err}");
-                    eprintln!("原生界面启动失败：{err}");
-                    eprintln!("将回退到浏览器界面。\n");
+                    tracing::error!("native UI failed to start: {err}");
+                    eprintln!(
+                        "{}",
+                        pick_owned(
+                            lang,
+                            format!("原生界面启动失败：{err}"),
+                            format!("Native UI failed to start: {err}")
+                        )
+                    );
+                    eprintln!(
+                        "{}\n",
+                        pick(
+                            lang,
+                            "将回退到浏览器界面。",
+                            "Falling back to the browser UI."
+                        )
+                    );
                 }
             }
         }
@@ -360,13 +396,20 @@ async fn run() -> Result<()> {
 
     if !cli.common.no_open {
         if let Err(err) = webbrowser::open(&ui_url) {
-            tracing::warn!("无法自动打开浏览器: {err}");
-            println!("  请手动打开：{ui_url}\n");
+            tracing::warn!("could not open the browser: {err}");
+            println!(
+                "  {}\n",
+                pick_owned(
+                    lang,
+                    format!("请手动打开：{ui_url}"),
+                    format!("Open this URL manually: {ui_url}")
+                )
+            );
         }
     }
 
     tokio::signal::ctrl_c().await.context("监听退出信号失败")?;
-    println!("\n正在关闭…");
+    println!("\n{}", pick(lang, "正在关闭…", "Shutting down…"));
     handle.shutdown().await;
     Ok(())
 }
@@ -378,20 +421,42 @@ fn print_info(
     cert: &CertMaterial,
     local_ip: IpAddr,
 ) {
+    let lang = Lang::from_code(&settings.language);
     println!("LanToss {VERSION}");
-    println!("  名称     {}", settings.alias);
+    println!("  {}     {}", pick(lang, "名称", "Name"), settings.alias);
     println!("  ID       {}", identity.id);
-    println!("  指纹     {}", display_fingerprint(&cert.fingerprint));
-    println!("  界面     http://127.0.0.1:{}", settings.ui_port);
-    println!("  传输     https://{local_ip}:{}", settings.port);
-    println!("  下载目录 {}", settings.download_dir.display());
-    println!("  配置目录 {}", paths.root.display());
     println!(
-        "  发现服务 {}",
+        "  {}     {}",
+        pick(lang, "指纹", "Fingerprint"),
+        display_fingerprint(&cert.fingerprint)
+    );
+    println!(
+        "  {}     http://127.0.0.1:{}",
+        pick(lang, "界面", "UI"),
+        settings.ui_port
+    );
+    println!(
+        "  {}     https://{local_ip}:{}",
+        pick(lang, "传输", "Transfer"),
+        settings.port
+    );
+    println!(
+        "  {} {}",
+        pick(lang, "下载目录", "Download dir"),
+        settings.download_dir.display()
+    );
+    println!(
+        "  {} {}",
+        pick(lang, "配置目录", "Config dir"),
+        paths.root.display()
+    );
+    println!(
+        "  {} {}",
+        pick(lang, "发现服务", "Discovery"),
         if settings.discovery {
-            "开启"
+            pick(lang, "开启", "on")
         } else {
-            "关闭"
+            pick(lang, "关闭", "off")
         }
     );
 }

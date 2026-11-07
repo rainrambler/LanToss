@@ -1,0 +1,298 @@
+<div align="center">
+
+<img src="src/web/favicon.svg" width="76" alt="LanToss" />
+
+# LanToss
+
+**Peer-to-peer file transfer on your LAN. No cloud, no accounts, no size limits.**
+
+[![Rust](https://img.shields.io/badge/Rust-1.95%2B-0a0a0a?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![License](https://img.shields.io/badge/License-MIT-e5484d.svg)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-2b2b2f)](#platform-support)
+[![Protocol](https://img.shields.io/badge/protocol-lantoss%2F1-55555c)](docs/PROTOCOL.md)
+
+[简体中文](README.md) · **English**
+
+</div>
+
+LanToss is a cross-platform LAN file transfer tool written in Rust. It follows the
+product ideas of [LANDrop](https://landrop.app/) and [LocalSend](https://localsend.org/)
+but uses its own transfer protocol:
+
+- Devices on the same LAN are discovered automatically over UDP multicast;
+- Self-signed certificates establish **mutual TLS (mTLS)**, with device identity pinned
+  by SHA-256 fingerprint;
+- Files stream from the native desktop window, a browser, the command line, or the
+  Android app straight to the peer's disk;
+- The desktop, web, and Android front-ends share one Rust transfer core.
+
+> The protocol is LanToss's own `lantoss/1` and is **not compatible with
+> LocalSend / LANDrop**.
+
+## Features
+
+| Capability | Details |
+| --- | --- |
+| Native desktop UI | eframe/egui, system file/folder pickers, drag and drop |
+| Android app | Native foreground service + JNI running the Rust core, system file picker, phone-friendly UI |
+| Automatic discovery | UDP multicast `239.255.77.77:53317`, broadcast every 2 seconds |
+| Manual pairing | Enter `IP[:port]` directly when discovery is blocked by a firewall |
+| Files / folders | Relative directory structure is preserved; multi-select on Android |
+| Text messages | Paste text and send it; the receiver can read the full text and copy it in one tap (also saved as `.txt`) |
+| Streaming | Read and send as you go; receive into `.lantoss-part` and rename atomically when complete |
+| Receive confirmation | Transfer starts only after the receiver accepts; trusted devices can be auto-accepted |
+| Live progress | Shared by the native UI and pushed to the web UI via SSE, with speed and ETA |
+| Identity fingerprint | Certificate fingerprint is pinned on first contact and rejected if it changes |
+| No cloud | Files only travel between the two devices |
+| CLI sending | `lantoss send` sends files or directories from a terminal |
+| Local history | The last 100 completed/failed transfers, stored only on this device |
+
+## Screenshots
+
+| Desktop | Android |
+| --- | --- |
+| ![Desktop](docs/native-ui.png) | ![Android](docs/android-ui.png) |
+
+<p align="center">
+  <img src="docs/native-incoming.png" width="720" alt="Incoming transfer" />
+</p>
+
+## Platform support
+
+| Platform | Status | Notes |
+| --- | --- | --- |
+| Windows 10/11 | ✅ Tested | Native egui + web UI + CLI |
+| macOS | ✅ Tested | Native egui + web UI + CLI |
+| Linux | ⚠️ Same code path, not verified in CI | Needs desktop dependencies such as OpenGL / GTK |
+| Android 8.0+ | ✅ Tested | arm64-v8a / x86_64 APK |
+| iOS 16+ | 🚧 Design ready, implementation pending | Rust static library + Swift shell + WKWebView, see [docs/IOS.md](docs/IOS.md) |
+
+Rust **1.95+**, edition 2021. The native desktop window needs a working OpenGL driver.
+
+## Quick start
+
+### Run the desktop app from source
+
+```bash
+git clone <your-fork-or-repo-url> LanToss
+cd LanToss
+cargo build --release
+./target/release/lantoss
+```
+
+Windows:
+
+```powershell
+cargo build --release
+.\target\release\lantoss.exe
+```
+
+Release builds on Windows use the GUI subsystem: double-clicking `lantoss.exe` opens
+only the native window without a console, and `assets/lantoss.ico` is embedded as the
+Explorer, taskbar, and window icon. When launched from a terminal the program attaches
+to that terminal, so startup messages, logs, and CLI output remain visible. Debug builds
+keep the console for development.
+
+By default LanToss opens the native egui window and starts the local web/API service:
+
+```text
+LanToss started
+─────────────────────────────────────────
+Device      My-Laptop  (192.168.1.23)
+UI          http://127.0.0.1:53318
+Transfer    https://192.168.1.23:53317
+Save to     C:\Users\me\Downloads\LanToss
+Config      C:\Users\me\AppData\Roaming\LanToss
+Fingerprint A1B2:C3D4:...:9F00
+─────────────────────────────────────────
+Close the window or press Ctrl+C to quit
+```
+
+Start LanToss on the other device, pick the receiver, choose files, and send; the
+transfer begins once the receiver confirms.
+
+### Launch options
+
+```bash
+lantoss                 # native window (default)
+lantoss --web           # browser UI, opened automatically
+lantoss --web --no-open # start the service without opening a browser
+lantoss --native        # explicitly request the native window
+```
+
+Build a lightweight version without egui:
+
+```bash
+cargo build --release --no-default-features
+```
+
+### Interface language
+
+The UI ships in Chinese and English:
+
+- **Web / Android**: use the `EN` / `中文` button in the top-right corner. The choice is
+  remembered in the browser.
+- **Native desktop**: open **Settings → Language** and choose 中文 or English. The choice
+  is saved to the configuration file and also applies to the startup banner.
+
+### Android
+
+Download `LanToss-android.apk` from GitHub Releases, or build it yourself:
+
+```powershell
+rustup target add aarch64-linux-android x86_64-linux-android
+.\android\build.ps1
+```
+
+Install:
+
+```powershell
+adb install -r .\dist\LanToss-android.apk
+```
+
+Android capabilities:
+
+- Automatic discovery of desktops/other phones, or manual IP entry;
+- Multi-select with the system file picker; sending and receiving use the same mTLS protocol;
+- Foreground service + notification, so receiving keeps working in the background;
+- Wi-Fi multicast lock to improve UDP discovery success;
+- Responsive, phone-friendly UI.
+
+Received files go to the public **Downloads** directory, one subfolder per transfer named
+`<sender>-<date>-<time>`:
+
+```text
+/storage/emulated/0/Download/iPhone-20261102-183045/
+```
+
+Android 11+ requires the "All files access" permission to write to public directories;
+the app asks once on first launch. Without it, files fall back to the app-specific
+directory `Android/data/com.lantoss.app/files/Download/` (removed when the app is
+uninstalled). The folder button in the top-right corner opens the save directory.
+
+Selecting a whole folder is not supported on Android yet.
+
+## Sending from the command line
+
+The receiver still needs to be running LanToss and must confirm the transfer.
+
+```bash
+# Send a directory
+lantoss send --to 192.168.1.23 ./photos
+
+# Custom port and message
+lantoss send --to 192.168.1.23:54317 --message "Project files" ./docs ./README.md
+
+# Wait up to 120 seconds for confirmation (default: 600)
+lantoss send --to 192.168.1.23 --wait 120 ./big.iso
+```
+
+Global options go before `send`:
+
+```bash
+lantoss --alias "Meeting room PC" --config-dir ./config send --to 192.168.1.23 ./slides
+```
+
+## Security model
+
+- **Mutual TLS**: every instance generates its own self-signed certificate; client
+  certificates are mandatory.
+- **Fingerprint pinning (TOFU)**: the SHA-256 fingerprint of the certificate is recorded
+  on first contact; a later change is rejected.
+- **Path safety**: absolute paths, `..`, drive letters, and dangerous file names are
+  rejected; writes stay inside the per-session directory.
+- **Local UI protection**: the UI listens on `127.0.0.1` only, and `/api/*` requires the
+  random `X-LanToss-Token` generated at startup.
+- **No cloud**: no accounts, telemetry, or third-party servers.
+
+See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the full design.
+
+## Architecture
+
+```text
+┌──────────────────────────── Sender ────────────────────────────┐
+│  eframe/egui native window ─┐                                  │
+│  Browser (optional, :53318) ├──► AppState ── stream files ──► TLS│
+│  CLI / Android JNI ─────────┘                                  │
+└───────────────────────────────┬────────────────────────────────┘
+                                │ HTTPS + mTLS
+┌───────────────────────────────▼────────────────────────────────┐
+│  Receiver (Rust) ── verify token ── write .lantoss-part        │
+│                                 └── SHA-256 ── atomic rename   │
+└────────────────────────────────────────────────────────────────┘
+```
+
+- Discovery: UDP multicast on port `53317`;
+- Transfer API: TCP + TLS on port `53317`;
+- Local UI: HTTP bound to `127.0.0.1:53318` only;
+- Android: Kotlin foreground service + WebView UI + JNI into the Rust core.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
+
+## Development
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+Two-instance desktop end-to-end test:
+
+```powershell
+.\scripts\e2e.ps1
+```
+
+Android builds require Android SDK 36, NDK 28, JDK 17+, and the Rust Android targets.
+See [android/build-rust.ps1](android/build-rust.ps1) and
+[android/build.ps1](android/build.ps1).
+
+### Project layout
+
+```text
+src/
+  main.rs          CLI, startup, platform dispatch
+  native.rs        eframe/egui desktop UI
+  android_jni.rs   Android JNI entry points
+  http.rs          HTTP service for peers and the local UI
+  client.rs        mTLS HTTP client
+  state.rs         devices, transfers, history, trust
+  discovery.rs     UDP multicast discovery
+  tls.rs           self-signed certificates and pinning
+  config.rs        settings, identity, path fallback
+  scan.rs          file/directory scanning
+  i18n.rs          language selection for native/terminal output
+  web/             framework-free embedded web UI
+android/           Gradle project and Kotlin/Java shell
+docs/              screenshots and design documents
+scripts/           E2E and firewall helper scripts
+tests/             integration tests
+```
+
+## Troubleshooting
+
+- Discovery fails / manual connection returns `os error 10013`
+- Slow transfers (200 KB/s ~ 1 MB/s)
+- LocalSend port conflict
+- Where Android files are saved
+
+See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for causes and fixes.
+
+## Contributing
+
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) first.
+
+For security issues, do not open a public issue; report them privately as described in
+[SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © 2026 LanToss contributors
+
+## Acknowledgements
+
+- Product ideas inspired by [LANDrop](https://landrop.app/) and [LocalSend](https://localsend.org/);
+- Desktop UI built with [egui](https://github.com/emilk/egui) / [eframe](https://github.com/emilk/egui/tree/master/crates/eframe);
+- TLS, HTTP, and the async runtime use [rustls](https://github.com/rustls/rustls),
+  [hyper](https://hyper.rs/), and [Tokio](https://tokio.rs/).

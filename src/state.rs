@@ -1345,6 +1345,9 @@ impl AppState {
             if let Some(open) = patch.open_folder_on_complete {
                 guard.open_folder_on_complete = open;
             }
+            if let Some(language) = patch.language {
+                guard.language = crate::i18n::Lang::from_code(&language).code().to_string();
+            }
             guard.clone()
         };
         self.paths.save_settings(&settings)?;

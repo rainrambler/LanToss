@@ -11,6 +11,8 @@
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-2b2b2f)](#平台支持)
 [![Protocol](https://img.shields.io/badge/protocol-lantoss%2F1-55555c)](docs/PROTOCOL.md)
 
+**简体中文** · [English](README.en.md)
+
 </div>
 
 LanToss 是一个用 Rust 编写的跨平台局域网文件传输工具。它参考了 [LANDrop](https://landrop.app/) 与 [LocalSend](https://localsend.org/) 的产品思路，但使用自己的传输协议：
@@ -112,6 +114,13 @@ lantoss --native        # 显式要求原生窗口
 ```bash
 cargo build --release --no-default-features
 ```
+
+### 界面语言
+
+界面提供中文与英文两套文案：
+
+- **Web / Android**：点击右上角的 `EN` / `中文` 按钮切换，选择会保存在浏览器中；
+- **桌面原生窗口**：打开「设置 → 语言」，选择中文或 English。选择会写入配置文件，并同时影响启动时的终端信息。
 
 ### Android
 
@@ -232,6 +241,7 @@ src/
   tls.rs           自签名证书与证书固定
   config.rs        配置、身份、路径回退
   scan.rs          文件/目录扫描
+  i18n.rs          原生界面与终端输出的中英文选择
   web/             无框架内嵌 Web UI
 android/           Gradle 工程与 Kotlin/Java 外壳
 docs/              截图与设计文档

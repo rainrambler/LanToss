@@ -21,6 +21,32 @@ pub struct Settings {
     pub auto_accept_trusted: bool,
     pub open_folder_on_complete: bool,
     pub discovery: bool,
+    /// UI language: `zh` or `en`.
+    #[serde(default = "default_language")]
+    pub language: String,
+}
+
+/// Picks the UI language from the process locale, falling back to Chinese.
+///
+/// Windows does not normally export `LANG`, so the platform default stays `zh`
+/// there until the user picks a language in the settings dialog.
+fn default_language() -> String {
+    for key in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+        let Ok(value) = std::env::var(key) else {
+            continue;
+        };
+        let value = value.trim();
+        if value.is_empty() {
+            continue;
+        }
+        return if value.to_ascii_lowercase().starts_with("zh") {
+            "zh"
+        } else {
+            "en"
+        }
+        .to_string();
+    }
+    "zh".to_string()
 }
 
 impl Default for Settings {
@@ -43,6 +69,7 @@ impl Default for Settings {
             auto_accept_trusted: false,
             open_folder_on_complete: false,
             discovery: true,
+            language: default_language(),
         }
     }
 }
@@ -59,6 +86,9 @@ impl Settings {
         if self.ui_port == 0 {
             self.ui_port = DEFAULT_UI_PORT;
         }
+        self.language = crate::i18n::Lang::from_code(&self.language)
+            .code()
+            .to_string();
         if self.download_dir.as_os_str().is_empty() {
             self.download_dir = std::env::current_dir()
                 .unwrap_or_else(|_| PathBuf::from("."))
@@ -336,6 +366,24 @@ mod tests {
         assert_eq!(settings.ui_port, 53318);
         assert_eq!(settings.download_dir, PathBuf::from("/sdcard/LanToss"));
         assert!(settings.discovery);
+    }
+
+    #[test]
+    fn language_setting_round_trips_and_rejects_unknown_values() {
+        let (_temp, paths) = temp_paths();
+        let saved = Settings {
+            language: "en".to_string(),
+            ..Default::default()
+        };
+        paths.save_settings(&saved).expect("save settings");
+        assert_eq!(paths.load_settings().expect("settings").language, "en");
+
+        let invalid = Settings {
+            language: "fr".to_string(),
+            ..Default::default()
+        };
+        paths.save_settings(&invalid).expect("save settings");
+        assert_eq!(paths.load_settings().expect("settings").language, "zh");
     }
 
     #[test]
