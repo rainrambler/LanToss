@@ -33,7 +33,7 @@ but uses its own transfer protocol:
 
 | Capability | Details |
 | --- | --- |
-| Native desktop UI | eframe/egui, system file/folder pickers, drag and drop |
+| Native desktop UI | eframe/egui, system file/folder pickers, drag and drop, text messages |
 | Android app | Native foreground service + JNI running the Rust core, system file picker, phone-friendly UI |
 | Automatic discovery | UDP multicast `239.255.77.77:53317`, broadcast every 2 seconds |
 | Manual pairing | Enter `IP[:port]` directly when discovery is blocked by a firewall |
@@ -92,6 +92,17 @@ only the native window without a console, and `assets/lantoss.ico` is embedded a
 Explorer, taskbar, and window icon. When launched from a terminal the program attaches
 to that terminal, so startup messages, logs, and CLI output remain visible. Debug builds
 keep the console for development.
+
+Package the release artifact (writes `dist/LanToss-windows-x64.exe`; `-Zip` also builds
+a zip and prints the checksums):
+
+```powershell
+.\scripts\build-windows.ps1
+.\scripts\build-windows.ps1 -Zip
+```
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the Windows,
+Android, and macOS artifacts and creates a GitHub release.
 
 On macOS you can package a standard `.app` (Xcode Command Line Tools required,
 `xcode-select --install`):

@@ -28,7 +28,7 @@ LanToss 是一个用 Rust 编写的跨平台局域网文件传输工具。它参
 
 | 能力 | 说明 |
 | --- | --- |
-| 桌面原生界面 | eframe/egui，系统文件/文件夹选择框，支持拖拽 |
+| 桌面原生界面 | eframe/egui，系统文件/文件夹选择框，支持拖拽与文本发送 |
 | Android APP | 原生前台服务 + JNI 运行 Rust 内核，系统文件选择器与手机适配界面 |
 | 自动发现 | UDP 组播 `239.255.77.77:53317`，每 2 秒广播一次 |
 | 手动添加 | 自动发现被防火墙拦截时，直接输入 `IP[:端口]` |
@@ -83,6 +83,15 @@ cargo build --release
 ```
 
 Windows 发布版以 GUI 子系统构建：双击 `lantoss.exe` 只会打开原生窗口，不会附带命令行窗口；`assets/lantoss.ico` 会嵌入 exe，作为资源管理器、任务栏和窗口图标。从终端启动时程序会自动附加到该终端，启动信息、日志与 CLI 输出照常可见（`cargo build` 的调试版保留控制台，便于开发调试）。
+
+打包发布产物（输出 `dist/LanToss-windows-x64.exe`，`-Zip` 额外生成 zip 并打印校验和）：
+
+```powershell
+.\scripts\build-windows.ps1
+.\scripts\build-windows.ps1 -Zip
+```
+
+推送 `v*` 标签会触发 `.github/workflows/release.yml`，自动构建 Windows / Android / macOS 三端产物并创建 GitHub Release。
 
 macOS 可以打包成标准的 `.app`（需要 Xcode Command Line Tools，`xcode-select --install`）：
 

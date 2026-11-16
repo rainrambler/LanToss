@@ -7,11 +7,18 @@ All notable changes are documented here. This project follows
 
 ### Added
 
+- `scripts/build-windows.ps1` builds the Windows release executable into
+  `dist/LanToss-windows-<arch>.exe` (optionally zipped) and prints the
+  checksum, matching `scripts/build-macos.sh` and `android/build.ps1`.
+- `.github/workflows/release.yml` runs on `v*` tags (or manually): it re-runs
+  the format/clippy/test gate, builds Windows, Android and macOS artifacts, and
+  publishes them as a GitHub release.
 - Text messages: the send card gained a 文件 / 文本 switch, and a pasted message
   is delivered as a one-file transfer carrying `kind: "text"`. The receiver can
   read the full text and copy it from the transfer card or history; the message
   is also stored as a `.txt` in the receive folder. Peers that predate the field
-  simply receive a `.txt`, so mixed-version transfers keep working.
+  simply receive a `.txt`, so mixed-version transfers keep working. The switch
+  exists in both the browser UI and the native egui window.
 - Windows executables embed `assets/lantoss.ico`, so Explorer, the taskbar and
   the native window all show the LanToss icon instead of the generic Rust icon.
 - macOS: `scripts/build-macos.sh` packages the release build into a signed

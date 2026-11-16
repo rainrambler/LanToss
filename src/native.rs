@@ -16,15 +16,18 @@ use eframe::egui::{
     self, Align, Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId,
     Frame, Id, Layout, Margin, RichText, ScrollArea, Sense, Stroke, TextStyle, Vec2,
 };
-use futures_util::StreamExt;
+use futures_util::{stream, StreamExt};
 use http_body_util::StreamBody;
-use hyper::body::Frame as BodyFrame;
+use hyper::body::{Bytes, Frame as BodyFrame};
 use tokio::runtime::Handle;
 use tokio_util::io::ReaderStream;
 
 use crate::client;
 use crate::i18n::{pick, pick_owned, Lang};
-use crate::model::{Direction, FileMeta, SettingsPatch, Snapshot, TransferStatus, TransferView};
+use crate::model::{
+    Direction, FileMeta, SettingsPatch, Snapshot, TransferStatus, TransferView, KIND_TEXT,
+    MAX_TEXT_BYTES,
+};
 use crate::scan::{collect_local_files, LocalFile};
 use crate::state::AppState;
 use crate::util::{display_fingerprint, human_bytes, human_speed};
@@ -81,6 +84,12 @@ enum UiEvent {
     Error(String),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SendMode {
+    Files,
+    Text,
+}
+
 struct NativeApp {
     state: Arc<AppState>,
     runtime: Handle,
@@ -90,6 +99,9 @@ struct NativeApp {
     selected_peer: Option<String>,
     files: Vec<LocalFile>,
     message: String,
+    send_mode: SendMode,
+    text_body: String,
+    pending_text_send: bool,
     busy_send: bool,
     incoming_id: Option<String>,
     dismissed_incoming: HashSet<String>,
@@ -139,6 +151,9 @@ impl NativeApp {
             selected_peer,
             files: Vec::new(),
             message: String::new(),
+            send_mode: SendMode::Files,
+            text_body: String::new(),
+            pending_text_send: false,
             busy_send: false,
             incoming_id: None,
             dismissed_incoming: HashSet::new(),
@@ -200,15 +215,27 @@ impl NativeApp {
                 UiEvent::SendStarted => {
                     self.files.clear();
                     self.message.clear();
+                    if self.pending_text_send {
+                        self.text_body.clear();
+                    }
                     self.refresh();
                 }
                 UiEvent::SendFinished(Ok(())) => {
                     self.busy_send = false;
-                    self.toast(pick(self.lang, "文件已发送完成", "Files sent"), false);
+                    let text_send = std::mem::take(&mut self.pending_text_send);
+                    self.toast(
+                        if text_send {
+                            pick(self.lang, "文本已发送", "Text sent")
+                        } else {
+                            pick(self.lang, "文件已发送完成", "Files sent")
+                        },
+                        false,
+                    );
                     self.refresh();
                 }
                 UiEvent::SendFinished(Err(err)) => {
                     self.busy_send = false;
+                    self.pending_text_send = false;
                     self.toast(
                         pick_owned(
                             self.lang,
@@ -247,6 +274,9 @@ impl NativeApp {
         if paths.is_empty() {
             return;
         }
+        // Dropping or picking files switches back to the file pane, so the new
+        // selection is visible.
+        self.send_mode = SendMode::Files;
         match collect_local_files(&paths) {
             Ok(files) => {
                 let mut added = 0;
@@ -296,7 +326,7 @@ impl NativeApp {
     }
 
     fn start_send(&mut self) {
-        if self.busy_send || self.files.is_empty() {
+        if self.busy_send {
             return;
         }
         let Some(peer_id) = self.selected_peer.clone() else {
@@ -306,11 +336,19 @@ impl NativeApp {
             );
             return;
         };
+        if self.send_mode == SendMode::Text {
+            self.start_text_send(peer_id);
+            return;
+        }
+        if self.files.is_empty() {
+            return;
+        }
         let files = self.files.clone();
         let message = {
             let trimmed = self.message.trim();
             (!trimmed.is_empty()).then(|| trimmed.to_string())
         };
+        self.pending_text_send = false;
         self.busy_send = true;
         let state = Arc::clone(&self.state);
         let tx = self.tx.clone();
@@ -336,6 +374,66 @@ impl NativeApp {
             let id = view.id.clone();
             let _ = tx.send(UiEvent::SendStarted);
             let result = send_transfer_files(Arc::clone(&state), id.clone(), files, lang).await;
+            if let Err(err) = &result {
+                state.outgoing_upload_failed(&id, &format!("{err:#}"));
+            }
+            let _ = tx.send(UiEvent::SendFinished(
+                result.map_err(|err| format!("{err:#}")),
+            ));
+        });
+    }
+
+    /// Text goes out as a one-file transfer carrying `kind: "text"`.
+    fn start_text_send(&mut self, peer_id: String) {
+        let body = self.text_body.trim().to_string();
+        if body.is_empty() {
+            return;
+        }
+        let bytes = body.into_bytes();
+        let size = bytes.len() as u64;
+        if size > MAX_TEXT_BYTES {
+            self.toast(
+                pick_owned(
+                    self.lang,
+                    format!("文本超过 {}，请改用文件发送", human_bytes(MAX_TEXT_BYTES)),
+                    format!(
+                        "Text exceeds {}; send it as a file instead",
+                        human_bytes(MAX_TEXT_BYTES)
+                    ),
+                ),
+                true,
+            );
+            return;
+        }
+        let lang = self.lang;
+        let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
+        let name = pick_owned(
+            lang,
+            format!("文本-{stamp}.txt"),
+            format!("Text-{stamp}.txt"),
+        );
+        self.pending_text_send = true;
+        self.busy_send = true;
+        let state = Arc::clone(&self.state);
+        let tx = self.tx.clone();
+        self.runtime.spawn(async move {
+            let metas = vec![FileMeta {
+                name: name.clone(),
+                relative_path: name,
+                size,
+                mime: Some("text/plain".to_string()),
+                kind: Some(KIND_TEXT.to_string()),
+            }];
+            let view = match state.create_outgoing(&peer_id, metas, None).await {
+                Ok(view) => view,
+                Err(err) => {
+                    let _ = tx.send(UiEvent::SendFinished(Err(err.to_string())));
+                    return;
+                }
+            };
+            let id = view.id.clone();
+            let _ = tx.send(UiEvent::SendStarted);
+            let result = send_text_payload(Arc::clone(&state), id.clone(), bytes, lang).await;
             if let Err(err) = &result {
                 state.outgoing_upload_failed(&id, &format!("{err:#}"));
             }
@@ -953,9 +1051,13 @@ impl NativeApp {
                     ui.vertical(|ui| {
                         ui.label(RichText::new("SEND").size(9.0).color(ACCENT).strong());
                         ui.label(
-                            RichText::new(pick(self.lang, "发送文件", "Send files"))
-                                .size(22.0)
-                                .strong(),
+                            RichText::new(if self.send_mode == SendMode::Text {
+                                pick(self.lang, "发送文本", "Send text")
+                            } else {
+                                pick(self.lang, "发送文件", "Send files")
+                            })
+                            .size(22.0)
+                            .strong(),
                         );
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -988,157 +1090,257 @@ impl NativeApp {
                 });
                 ui.add_space(12.0);
 
-                let mut pick_files = false;
-                let mut pick_folder = false;
-                let drag = self.drag_active;
+                // 文件 / 文本 segmented control
                 Frame::new()
-                    .fill(if drag {
-                        ACCENT_SOFT
-                    } else {
-                        Color32::from_rgb(10, 10, 12)
-                    })
-                    .stroke(Stroke::new(1.0, if drag { ACCENT } else { LINE }))
-                    .corner_radius(CornerRadius::same(14))
-                    .inner_margin(Margin::same(18))
+                    .fill(Color32::from_rgb(13, 13, 15))
+                    .stroke(Stroke::new(1.0, LINE))
+                    .corner_radius(CornerRadius::same(10))
+                    .inner_margin(Margin::same(3))
                     .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.vertical_centered(|ui| {
-                            ui.label(RichText::new("↓").size(26.0).color(ACCENT));
-                            ui.label(
-                                RichText::new(pick(
-                                    self.lang,
-                                    "拖入文件或文件夹",
-                                    "Drop files or folders",
-                                ))
-                                .size(14.0)
-                                .strong(),
-                            );
-                            ui.label(
-                                RichText::new(pick(
-                                    self.lang,
-                                    "支持整个目录，目录结构会原样保留",
-                                    "Whole folders are supported; their structure is preserved",
-                                ))
-                                .size(9.5)
-                                .color(MUTED_2),
-                            );
-                            ui.add_space(6.0);
-                            ui.horizontal(|ui| {
-                                if ui
-                                    .button(pick(self.lang, "选择文件", "Choose files"))
-                                    .clicked()
-                                {
-                                    pick_files = true;
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 4.0;
+                            for (mode, zh, en) in [
+                                (SendMode::Files, "文件", "Files"),
+                                (SendMode::Text, "文本", "Text"),
+                            ] {
+                                let active = self.send_mode == mode;
+                                let (fill, color) = if active {
+                                    (ACCENT_SOFT, ACCENT)
+                                } else {
+                                    (Color32::TRANSPARENT, MUTED)
+                                };
+                                let button = egui::Button::new(
+                                    RichText::new(pick(self.lang, zh, en))
+                                        .size(11.5)
+                                        .color(color),
+                                )
+                                .fill(fill)
+                                .corner_radius(CornerRadius::same(7))
+                                .min_size(Vec2::new(76.0, 26.0));
+                                if ui.add(button).clicked() {
+                                    self.send_mode = mode;
                                 }
-                                if ui
-                                    .button(pick(self.lang, "选择文件夹", "Choose folder"))
-                                    .clicked()
-                                {
-                                    pick_folder = true;
+                            }
+                        });
+                    });
+                ui.add_space(10.0);
+
+                if self.send_mode == SendMode::Files {
+                    let mut pick_files = false;
+                    let mut pick_folder = false;
+                    let drag = self.drag_active;
+                    Frame::new()
+                        .fill(if drag {
+                            ACCENT_SOFT
+                        } else {
+                            Color32::from_rgb(10, 10, 12)
+                        })
+                        .stroke(Stroke::new(1.0, if drag { ACCENT } else { LINE }))
+                        .corner_radius(CornerRadius::same(14))
+                        .inner_margin(Margin::same(18))
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.vertical_centered(|ui| {
+                                ui.label(RichText::new("↓").size(26.0).color(ACCENT));
+                                ui.label(
+                                    RichText::new(pick(
+                                        self.lang,
+                                        "拖入文件或文件夹",
+                                        "Drop files or folders",
+                                    ))
+                                    .size(14.0)
+                                    .strong(),
+                                );
+                                ui.label(
+                                    RichText::new(pick(
+                                        self.lang,
+                                        "支持整个目录，目录结构会原样保留",
+                                        "Whole folders are supported; their structure is preserved",
+                                    ))
+                                    .size(9.5)
+                                    .color(MUTED_2),
+                                );
+                                ui.add_space(6.0);
+                                ui.horizontal(|ui| {
+                                    if ui
+                                        .button(pick(self.lang, "选择文件", "Choose files"))
+                                        .clicked()
+                                    {
+                                        pick_files = true;
+                                    }
+                                    if ui
+                                        .button(pick(self.lang, "选择文件夹", "Choose folder"))
+                                        .clicked()
+                                    {
+                                        pick_folder = true;
+                                    }
+                                });
+                            });
+                        });
+
+                    if pick_files {
+                        self.pick_files();
+                    }
+                    if pick_folder {
+                        self.pick_folder();
+                    }
+
+                    if !self.files.is_empty() {
+                        ui.add_space(12.0);
+                        ui.horizontal(|ui| {
+                            let total: u64 = self.files.iter().map(|file| file.size).sum();
+                            ui.label(
+                                RichText::new(pick_owned(
+                                    self.lang,
+                                    format!(
+                                        "已选择 {} 个文件 · {}",
+                                        self.files.len(),
+                                        human_bytes(total)
+                                    ),
+                                    format!(
+                                        "{} files selected · {}",
+                                        self.files.len(),
+                                        human_bytes(total)
+                                    ),
+                                ))
+                                .size(10.0)
+                                .color(MUTED),
+                            );
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if ui.small_button(pick(self.lang, "清空", "Clear")).clicked() {
+                                    self.files.clear();
                                 }
                             });
                         });
-                    });
+                        let mut remove = None;
+                        ScrollArea::vertical()
+                            .max_height(180.0)
+                            .auto_shrink([false, false])
+                            .show(ui, |ui| {
+                                for (index, file) in self.files.iter().enumerate() {
+                                    Frame::new()
+                                        .fill(CARD)
+                                        .stroke(Stroke::new(1.0, LINE))
+                                        .corner_radius(CornerRadius::same(8))
+                                        .inner_margin(Margin::symmetric(9, 5))
+                                        .show(ui, |ui| {
+                                            ui.set_width(ui.available_width());
+                                            ui.horizontal(|ui| {
+                                                ui.label(
+                                                    RichText::new(file_extension(&file.name))
+                                                        .size(8.0)
+                                                        .color(STEEL)
+                                                        .monospace()
+                                                        .strong(),
+                                                );
+                                                ui.vertical(|ui| {
+                                                    ui.label(RichText::new(&file.name).size(10.5));
+                                                    if file.relative_path != file.name {
+                                                        ui.label(
+                                                            RichText::new(&file.relative_path)
+                                                                .size(8.5)
+                                                                .color(MUTED_2),
+                                                        );
+                                                    }
+                                                });
+                                                ui.with_layout(
+                                                    Layout::right_to_left(Align::Center),
+                                                    |ui| {
+                                                        if ui.small_button("×").clicked() {
+                                                            remove = Some(index);
+                                                        }
+                                                        ui.label(
+                                                            RichText::new(human_bytes(file.size))
+                                                                .size(9.0)
+                                                                .color(MUTED)
+                                                                .monospace(),
+                                                        );
+                                                    },
+                                                );
+                                            });
+                                        });
+                                    ui.add_space(3.0);
+                                }
+                            });
+                        if let Some(index) = remove {
+                            self.files.remove(index);
+                        }
+                    }
 
-                if pick_files {
-                    self.pick_files();
-                }
-                if pick_folder {
-                    self.pick_folder();
-                }
-
-                if !self.files.is_empty() {
-                    ui.add_space(12.0);
+                    ui.add_space(10.0);
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.message)
+                            .hint_text(pick(
+                                self.lang,
+                                "附一句话（可选）",
+                                "Add a message (optional)",
+                            ))
+                            .desired_width(f32::INFINITY),
+                    );
+                } else {
+                    // The frame stroke is decided before the edit runs; the
+                    // counter below is computed after it so it never lags a key.
+                    let over_before = self.text_body.len() as u64 > MAX_TEXT_BYTES;
+                    Frame::new()
+                        .fill(Color32::from_rgb(10, 10, 12))
+                        .stroke(Stroke::new(1.0, if over_before { DANGER } else { LINE }))
+                        .corner_radius(CornerRadius::same(12))
+                        .inner_margin(Margin::same(9))
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.add(
+                                egui::TextEdit::multiline(&mut self.text_body)
+                                    .hint_text(pick(
+                                        self.lang,
+                                        "粘贴或输入要发送的文本…",
+                                        "Paste or type the text to send…",
+                                    ))
+                                    .desired_rows(6)
+                                    .desired_width(f32::INFINITY),
+                            );
+                        });
+                    let bytes = self.text_body.len() as u64;
+                    let over = bytes > MAX_TEXT_BYTES;
+                    ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        let total: u64 = self.files.iter().map(|file| file.size).sum();
                         ui.label(
                             RichText::new(pick_owned(
                                 self.lang,
                                 format!(
-                                    "已选择 {} 个文件 · {}",
-                                    self.files.len(),
-                                    human_bytes(total)
+                                    "{} 字 · {}",
+                                    self.text_body.chars().count(),
+                                    human_bytes(bytes)
                                 ),
                                 format!(
-                                    "{} files selected · {}",
-                                    self.files.len(),
-                                    human_bytes(total)
+                                    "{} chars · {}",
+                                    self.text_body.chars().count(),
+                                    human_bytes(bytes)
                                 ),
                             ))
-                            .size(10.0)
-                            .color(MUTED),
+                            .size(9.5)
+                            .color(if over {
+                                DANGER
+                            } else {
+                                MUTED_2
+                            }),
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui.small_button(pick(self.lang, "清空", "Clear")).clicked() {
-                                self.files.clear();
-                            }
+                            ui.label(
+                                RichText::new(pick_owned(
+                                    self.lang,
+                                    format!("上限 {}", human_bytes(MAX_TEXT_BYTES)),
+                                    format!("Limit {}", human_bytes(MAX_TEXT_BYTES)),
+                                ))
+                                .size(9.5)
+                                .color(if over {
+                                    DANGER
+                                } else {
+                                    MUTED_2
+                                }),
+                            );
                         });
                     });
-                    let mut remove = None;
-                    ScrollArea::vertical()
-                        .max_height(180.0)
-                        .auto_shrink([false, false])
-                        .show(ui, |ui| {
-                            for (index, file) in self.files.iter().enumerate() {
-                                Frame::new()
-                                    .fill(CARD)
-                                    .stroke(Stroke::new(1.0, LINE))
-                                    .corner_radius(CornerRadius::same(8))
-                                    .inner_margin(Margin::symmetric(9, 5))
-                                    .show(ui, |ui| {
-                                        ui.set_width(ui.available_width());
-                                        ui.horizontal(|ui| {
-                                            ui.label(
-                                                RichText::new(file_extension(&file.name))
-                                                    .size(8.0)
-                                                    .color(STEEL)
-                                                    .monospace()
-                                                    .strong(),
-                                            );
-                                            ui.vertical(|ui| {
-                                                ui.label(RichText::new(&file.name).size(10.5));
-                                                if file.relative_path != file.name {
-                                                    ui.label(
-                                                        RichText::new(&file.relative_path)
-                                                            .size(8.5)
-                                                            .color(MUTED_2),
-                                                    );
-                                                }
-                                            });
-                                            ui.with_layout(
-                                                Layout::right_to_left(Align::Center),
-                                                |ui| {
-                                                    if ui.small_button("×").clicked() {
-                                                        remove = Some(index);
-                                                    }
-                                                    ui.label(
-                                                        RichText::new(human_bytes(file.size))
-                                                            .size(9.0)
-                                                            .color(MUTED)
-                                                            .monospace(),
-                                                    );
-                                                },
-                                            );
-                                        });
-                                    });
-                                ui.add_space(3.0);
-                            }
-                        });
-                    if let Some(index) = remove {
-                        self.files.remove(index);
-                    }
                 }
-
-                ui.add_space(10.0);
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.message)
-                        .hint_text(pick(
-                            self.lang,
-                            "附一句话（可选）",
-                            "Add a message (optional)",
-                        ))
-                        .desired_width(f32::INFINITY),
-                );
 
                 ui.add_space(10.0);
                 let target_info = self
@@ -1164,9 +1366,17 @@ impl NativeApp {
                         );
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let enabled = !self.busy_send && !self.files.is_empty() && has_target;
+                        let text_ready = !self.text_body.trim().is_empty()
+                            && self.text_body.len() as u64 <= MAX_TEXT_BYTES;
+                        let can_send = match self.send_mode {
+                            SendMode::Files => !self.files.is_empty(),
+                            SendMode::Text => text_ready,
+                        };
+                        let enabled = !self.busy_send && can_send && has_target;
                         let label = if self.busy_send {
                             pick(self.lang, "发送中…", "Sending…")
+                        } else if self.send_mode == SendMode::Text {
+                            pick(self.lang, "发送文本  →", "Send text  →")
                         } else {
                             pick(self.lang, "发送  →", "Send  →")
                         };
@@ -2078,15 +2288,11 @@ fn section_header(ui: &mut egui::Ui, kicker: &str, title: &str) {
     ui.add_space(6.0);
 }
 
-async fn send_transfer_files(
-    state: Arc<AppState>,
-    id: String,
-    files: Vec<LocalFile>,
-    lang: Lang,
-) -> Result<()> {
+/// Waits until the receiver accepted the transfer, or reports why it did not.
+async fn wait_for_accept(state: &Arc<AppState>, id: &str, lang: Lang) -> Result<()> {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(5 * 60);
     loop {
-        let Some(view) = state.transfer_view(&id) else {
+        let Some(view) = state.transfer_view(id) else {
             bail!(pick(
                 lang,
                 "传输任务已不存在",
@@ -2094,7 +2300,7 @@ async fn send_transfer_files(
             ));
         };
         match view.status {
-            TransferStatus::Accepted | TransferStatus::Transferring => break,
+            TransferStatus::Accepted | TransferStatus::Transferring => return Ok(()),
             TransferStatus::Pending => {}
             TransferStatus::Declined => {
                 bail!(pick(lang, "对方拒绝接收", "The other device declined"))
@@ -2118,6 +2324,46 @@ async fn send_transfer_files(
         }
         tokio::time::sleep(Duration::from_millis(400)).await;
     }
+}
+
+/// Uploads an in-memory text message through the normal file stream, so the
+/// peer sees exactly the same protocol as any other one-file transfer.
+async fn send_text_payload(
+    state: Arc<AppState>,
+    id: String,
+    bytes: Vec<u8>,
+    lang: Lang,
+) -> Result<()> {
+    wait_for_accept(&state, &id, lang).await?;
+    let size = bytes.len() as u64;
+    let upload = state.outgoing_begin_upload(&id, 0, Some(size))?;
+    state.outgoing_add_progress(&id, 0, size);
+    let identity = state.client_identity();
+    let body = StreamBody::new(stream::iter(vec![Ok::<_, std::io::Error>(
+        BodyFrame::data(Bytes::from(bytes)),
+    )]));
+    client::upload_remote_file(
+        &identity,
+        &upload.target,
+        &id,
+        &upload.token,
+        0,
+        body,
+        upload.size,
+    )
+    .await?;
+    state.outgoing_finish_file(&id, 0)?;
+    state.outgoing_complete(&id).await?;
+    Ok(())
+}
+
+async fn send_transfer_files(
+    state: Arc<AppState>,
+    id: String,
+    files: Vec<LocalFile>,
+    lang: Lang,
+) -> Result<()> {
+    wait_for_accept(&state, &id, lang).await?;
 
     for (index, file) in files.iter().enumerate() {
         let metadata = tokio::fs::metadata(&file.path).await.with_context(|| {
@@ -2365,7 +2611,7 @@ mod tests {
     use super::*;
     use crate::config::{AppPaths, Settings};
     use crate::http::{self, ServerOptions};
-    use crate::model::FileMeta;
+    use crate::model::{FileMeta, KIND_TEXT};
     use crate::tls::CertMaterial;
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -2436,6 +2682,80 @@ mod tests {
             std::fs::read(saved.path()).unwrap(),
             b"sent by the egui front-end\n"
         );
+
+        a.shutdown().await;
+        b.shutdown().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn native_text_job_sends_a_readable_message() {
+        let temp = tempfile::tempdir().unwrap();
+        let a = test_server(&temp.path().join("a"), "Native-Text-A").await;
+        let b = test_server(&temp.path().join("b"), "Native-Text-B").await;
+        let b_port = b.api_addr.port();
+        let peer = a
+            .state
+            .add_manual_peer(&format!("127.0.0.1:{b_port}"))
+            .await
+            .unwrap();
+
+        let text = "native egui 文本 ✅\n第二行";
+        let bytes = text.as_bytes().to_vec();
+        let name = "文本-20260101-000000.txt".to_string();
+        let view = a
+            .state
+            .create_outgoing(
+                &peer.id,
+                vec![FileMeta {
+                    name: name.clone(),
+                    relative_path: name.clone(),
+                    size: bytes.len() as u64,
+                    mime: Some("text/plain".into()),
+                    kind: Some(KIND_TEXT.into()),
+                }],
+                None,
+            )
+            .await
+            .unwrap();
+
+        let mut accepted = false;
+        for _ in 0..100 {
+            if b.state
+                .transfer_view(&view.id)
+                .is_some_and(|transfer| transfer.status == TransferStatus::Pending)
+            {
+                b.state.incoming_accept(&view.id, false).unwrap();
+                accepted = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert!(accepted, "receiver never saw the pending text");
+
+        send_text_payload(
+            Arc::clone(&a.state),
+            view.id.clone(),
+            bytes.clone(),
+            Lang::Zh,
+        )
+        .await
+        .unwrap();
+
+        let completed = b.state.transfer_view(&view.id).unwrap();
+        assert_eq!(completed.status, TransferStatus::Completed);
+        assert_eq!(completed.files[0].kind.as_deref(), Some(KIND_TEXT));
+        assert_eq!(
+            b.state.transfer_text(&view.id).unwrap().as_deref(),
+            Some(text)
+        );
+
+        let save_dir = PathBuf::from(completed.save_dir.unwrap());
+        let saved = walkdir::WalkDir::new(&save_dir)
+            .into_iter()
+            .filter_map(|entry| entry.ok())
+            .find(|entry| entry.file_name().to_string_lossy() == name)
+            .expect("saved text file");
+        assert_eq!(std::fs::read(saved.path()).unwrap(), bytes);
 
         a.shutdown().await;
         b.shutdown().await;
