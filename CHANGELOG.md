@@ -14,6 +14,10 @@ All notable changes are documented here. This project follows
   simply receive a `.txt`, so mixed-version transfers keep working.
 - Windows executables embed `assets/lantoss.ico`, so Explorer, the taskbar and
   the native window all show the LanToss icon instead of the generic Rust icon.
+- macOS: `scripts/build-macos.sh` packages the release build into a signed
+  `dist/LanToss.app` bundle with an `Info.plist`, the new
+  `assets/lantoss.icns` icon and an optional `--universal` Apple Silicon +
+  Intel binary.
 - Release builds use the Windows GUI subsystem: double-clicking `lantoss.exe`
   only opens the native window. Starting it from a terminal re-attaches to that
   console, so the startup banner, logs and CLI output stay visible.

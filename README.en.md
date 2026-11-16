@@ -93,6 +93,21 @@ Explorer, taskbar, and window icon. When launched from a terminal the program at
 to that terminal, so startup messages, logs, and CLI output remain visible. Debug builds
 keep the console for development.
 
+On macOS you can package a standard `.app` (Xcode Command Line Tools required,
+`xcode-select --install`):
+
+```bash
+./scripts/build-macos.sh             # current architecture
+./scripts/build-macos.sh --universal # Apple Silicon + Intel
+open dist/LanToss.app
+```
+
+The script builds the release binary and produces `dist/LanToss.app` with an
+`Info.plist`, the `assets/lantoss.icns` icon, and an ad-hoc signature. Pass
+`--no-sign` to skip signing, or `--sign "Developer ID Application: ..."` to use a
+developer certificate. macOS asks for **Local Network** access on first launch; device
+discovery only works after you allow it.
+
 By default LanToss opens the native egui window and starts the local web/API service:
 
 ```text

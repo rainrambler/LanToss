@@ -14,6 +14,10 @@
 /android/app/build/
 /android/app/src/main/jniLibs/**/*.so
 
+# Python
+__pycache__/
+*.pyc
+
 # IDE / OS noise
 .idea/
 .vscode/

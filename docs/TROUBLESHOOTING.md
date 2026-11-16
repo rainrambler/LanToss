@@ -5,10 +5,13 @@
 1. Confirm both devices are on the **same subnet** and the same Wi-Fi/LAN.
 2. Set the network to **Private** on Windows; guest/Public networks restrict
    inbound traffic.
-3. Check the router for **AP isolation / client isolation**.
-4. Make sure LocalSend is not running: it also uses TCP/UDP `53317`.
-5. Allow UDP `53317` and TCP `53317` in the local firewall.
-6. Use **手动添加** with `IP[:端口]`; transfer does not depend on discovery.
+3. On macOS, allow **Local Network** access when the system asks (System
+   Settings → Privacy & Security → Local Network). Without it UDP `53317`
+   multicast never leaves the app.
+4. Check the router for **AP isolation / client isolation**.
+5. Make sure LocalSend is not running: it also uses TCP/UDP `53317`.
+6. Allow UDP `53317` and TCP `53317` in the local firewall.
+7. Use **手动添加** with `IP[:端口]`; transfer does not depend on discovery.
 
 Logs are written to the terminal. Run with `RUST_LOG=lantoss=debug` for more
 detail:
@@ -138,6 +141,27 @@ cargo check --all-targets
 
 Dropping `-MD` (running with only `CRATE_CC_NO_DEFAULTS=1`) links the C objects
 against the static CRT and produces `LNK4098: defaultlib 'LIBCMT' conflicts`.
+
+### macOS: `LanToss.app` is blocked by Gatekeeper
+
+`scripts/build-macos.sh` signs ad hoc by default. That is enough on the Mac that
+built the app; downloaded copies trigger "Apple could not verify …" or "is
+damaged and can't be opened". Either right-click the app → **Open** once, clear
+the quarantine flag, or ship a notarized build:
+
+```bash
+xattr -dr com.apple.quarantine dist/LanToss.app
+./scripts/build-macos.sh --sign "Developer ID Application: Name (TEAMID)"
+ditto -c -k --keepParent dist/LanToss.app dist/LanToss-macos.zip
+xcrun notarytool submit dist/LanToss-macos.zip --wait \
+  --apple-id <id> --team-id <team> --password <app-specific-password>
+xcrun stapler staple dist/LanToss.app
+```
+
+A single-architecture bundle only runs on that architecture; build with
+`./scripts/build-macos.sh --universal` (requires
+`rustup target add x86_64-apple-darwin`) when the app must run on both Apple
+Silicon and Intel Macs.
 
 ### eframe / OpenGL on Linux
 

@@ -84,6 +84,18 @@ cargo build --release
 
 Windows 发布版以 GUI 子系统构建：双击 `lantoss.exe` 只会打开原生窗口，不会附带命令行窗口；`assets/lantoss.ico` 会嵌入 exe，作为资源管理器、任务栏和窗口图标。从终端启动时程序会自动附加到该终端，启动信息、日志与 CLI 输出照常可见（`cargo build` 的调试版保留控制台，便于开发调试）。
 
+macOS 可以打包成标准的 `.app`（需要 Xcode Command Line Tools，`xcode-select --install`）：
+
+```bash
+./scripts/build-macos.sh             # 当前架构
+./scripts/build-macos.sh --universal # Apple Silicon + Intel 通用包
+open dist/LanToss.app
+```
+
+脚本编译 release 版，生成带 `Info.plist`、`assets/lantoss.icns` 图标和 ad-hoc 签名的
+`dist/LanToss.app`；`--no-sign` 跳过签名，`--sign "Developer ID Application: ..."`
+改用开发者证书。首次启动时 macOS 会询问「本地网络」权限，允许后才能在局域网内自动发现设备。
+
 默认启动原生 egui 窗口，同时启动本机 Web/API 服务：
 
 ```text
