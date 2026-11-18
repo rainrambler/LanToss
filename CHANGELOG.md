@@ -31,6 +31,11 @@ All notable changes are documented here. This project follows
 
 ### Fixed
 
+- Android cross-builds no longer fail in `ring`'s build script: the NDK's
+  compiler and archiver are now exported as `CC_<triple>`/`AR_<triple>` next to
+  the linker. `cc` looks for `<triple>-clang` and `<triple>-ar` on `PATH`, which
+  the NDK does not provide; the release workflow now matches
+  `android/build-rust.ps1`.
 - The native desktop window now talks to the real system clipboard. eframe was
   built with `default-features = false` and without its `clipboard` feature, so
   egui fell back to an in-process buffer: Ctrl+V could not paste text copied

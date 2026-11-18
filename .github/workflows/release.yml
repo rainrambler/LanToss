@@ -96,8 +96,15 @@ jobs:
           set -euo pipefail
           BIN="$ANDROID_HOME/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin"
           build() {
-            local target="$1" clang="$2" abi="$3" upper
+            local target="$1" clang="$2" abi="$3" upper env_target
             upper="$(echo "$target" | tr 'a-z-' 'A-Z_')"
+            env_target="${target//-/_}"
+            # ring builds its C/assembly through cc-rs, which looks for
+            # `<target>-clang` and `<target>-ar` on PATH. The NDK names the
+            # clang wrapper with an API suffix and ships no `<target>-ar`, so
+            # neither lookup succeeds unless both are exported explicitly.
+            export "CC_${env_target}=${BIN}/${clang}-clang"
+            export "AR_${env_target}=${BIN}/llvm-ar"
             export "CARGO_TARGET_${upper}_LINKER=${BIN}/${clang}-clang"
             cargo rustc --release --lib --target "$target" --no-default-features --crate-type cdylib
             mkdir -p "android/app/src/main/jniLibs/${abi}"

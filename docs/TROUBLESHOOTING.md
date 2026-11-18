@@ -123,6 +123,38 @@ sudo apt install build-essential pkg-config
 On Windows, use the Visual Studio Build Tools "Desktop development with C++"
 workload.
 
+### Android: `ring` cannot find the NDK compiler or archiver
+
+`ring` compiles its C and assembly through `cc`. That lookup expects
+`<triple>-clang` and `<triple>-ar` on `PATH`, but the NDK names the wrapper with
+an API suffix (`aarch64-linux-android26-clang`) and ships no
+`aarch64-linux-android-ar` at all, so a hand-written `cargo build`/`cargo rustc`
+fails inside `ring`'s build script:
+
+```text
+error: failed to run custom build command for `ring v0.17.14`
+error occurred in cc-rs: failed to find tool "aarch64-linux-android-clang"
+```
+
+or, once clang is provided, the archiver step fails the same way:
+
+```text
+error occurred in cc-rs: failed to find tool "aarch64-linux-android-ar"
+```
+
+Point both variables at the NDK, using the underscore form of the triple:
+
+```powershell
+$ndk = "$env:ANDROID_HOME\ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin"
+$env:CC_aarch64_linux_android = "$ndk\aarch64-linux-android26-clang.cmd"
+$env:AR_aarch64_linux_android = "$ndk\llvm-ar.exe"
+```
+
+Repeat for `x86_64_linux_android`. `android\build-rust.ps1` (and therefore
+`android\build.ps1`) exports these automatically, and the release workflow does
+the same on Linux, so prefer those over invoking cargo for an Android target by
+hand.
+
 ### Windows: `cl: Command line error D8050: cannot execute c1.dll`
 
 Some MSVC installations refuse to start the C front end (`c1.dll`) when Cargo
