@@ -155,6 +155,27 @@ Repeat for `x86_64_linux_android`. `android\build-rust.ps1` (and therefore
 the same on Linux, so prefer those over invoking cargo for an Android target by
 hand.
 
+### Android: `clang: error: unable to make temporary file: Permission denied`
+
+This one appears after the compiler and archiver are found, while `ring` builds
+its pregenerated assembly (`chacha-armv8-linux64.S` and friends). For a `.S`
+input the clang driver writes a temporary preprocessed `.s` file into the
+process temp directory (`%TEMP%` on Windows). If that directory is not writable
+by the processes cargo spawns, assembly compilation fails even though the `.c`
+files in the same build script compile fine.
+
+`android\build-rust.ps1` sets `TEMP`, `TMP` and `TMPDIR` to
+`target\android-tmp` for the duration of the cross-build and restores them
+afterwards, so `.\android\build.ps1` works even when the inherited temp
+directory is restricted. If you invoke `cargo rustc` manually, point the same
+three variables at a writable directory yourself:
+
+```powershell
+$tmp = "D:\path\to\LanToss\target\android-tmp"
+New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+$env:TEMP = $tmp; $env:TMP = $tmp; $env:TMPDIR = $tmp
+```
+
 ### Windows: `cl: Command line error D8050: cannot execute c1.dll`
 
 Some MSVC installations refuse to start the C front end (`c1.dll`) when Cargo

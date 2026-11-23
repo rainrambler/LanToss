@@ -31,6 +31,12 @@ All notable changes are documented here. This project follows
 
 ### Fixed
 
+- Android cross-builds no longer fail while assembling `ring`'s pregenerated
+  `.S` files: `android/build-rust.ps1` now points `TEMP`/`TMP`/`TMPDIR` at a
+  writable directory inside `target/` for the Rust build. NDK clang creates a
+  temporary preprocessed `.s` file there and otherwise fails with
+  `unable to make temporary file: Permission denied` when the inherited temp
+  directory is not writable by the build's child processes.
 - Android cross-builds no longer fail in `ring`'s build script: the NDK's
   compiler and archiver are now exported as `CC_<triple>`/`AR_<triple>` next to
   the linker. `cc` looks for `<triple>-clang` and `<triple>-ar` on `PATH`, which

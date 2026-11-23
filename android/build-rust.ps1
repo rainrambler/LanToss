@@ -34,6 +34,21 @@ $targets = @(
     @{ Abi = "x86_64"; Rust = "x86_64-linux-android"; Clang = "x86_64-linux-android26"; Env = "X86_64_LINUX_ANDROID" }
 )
 
+# ring compiles its pregenerated .S files through NDK clang, which creates a
+# temporary .s file in the process temp directory. On Windows a temp directory
+# that nested build processes cannot write to makes clang fail with
+# "unable to make temporary file: Permission denied". Point TEMP/TMP/TMPDIR at
+# a writable directory inside the project's target tree for the duration of the
+# cross-build; cc-rs snapshots the environment for the compiler it spawns.
+$rustTmp = Join-Path $root "target\android-tmp"
+New-Item -ItemType Directory -Force -Path $rustTmp | Out-Null
+$oldTemp = $env:TEMP
+$oldTmp = $env:TMP
+$oldTmpDir = $env:TMPDIR
+$env:TEMP = $rustTmp
+$env:TMP = $rustTmp
+$env:TMPDIR = $rustTmp
+
 Push-Location $root
 try {
     foreach ($target in $targets) {
@@ -63,6 +78,9 @@ try {
     }
 } finally {
     Pop-Location
+    $env:TEMP = $oldTemp
+    $env:TMP = $oldTmp
+    $env:TMPDIR = $oldTmpDir
 }
 
 Write-Host "Rust Android libraries are ready."
