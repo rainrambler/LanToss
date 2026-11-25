@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
 use crate::model::{valid_device_type, DeviceInfo, DEFAULT_API_PORT, DEFAULT_UI_PORT};
@@ -165,46 +165,66 @@ impl AppPaths {
             override_dir.or_else(|| std::env::var_os("LANTOSS_CONFIG_DIR").map(PathBuf::from));
         if let Some(root) = explicit {
             prepare_root(&root).with_context(|| {
-                format!(
-                    "无法使用配置目录 {}；请用 --config-dir 指定一个可写目录",
-                    root.display()
-                )
+                format!("无法使用配置目录 {}，请换一个可写目录", root.display())
             })?;
             return Ok(Self::at(root));
         }
 
-        let primary = dirs::config_dir()
-            .map(|path| path.join("LanToss"))
+        // Managed machines and security suites can deny writes to the roaming
+        // config folder. Try a chain of sensible locations instead of giving up
+        // after one fallback (the old fallback was the current directory, which
+        // is usually the read-only install folder when launched from Explorer).
+        let mut candidates: Vec<PathBuf> = Vec::new();
+        if let Some(dir) = dirs::config_dir() {
+            push_unique(&mut candidates, dir.join("LanToss"));
+        }
+        if let Some(dir) = dirs::data_local_dir() {
+            push_unique(&mut candidates, dir.join("LanToss"));
+        }
+        if let Some(dir) = dirs::home_dir() {
+            push_unique(&mut candidates, dir.join(".lantoss"));
+        }
+        push_unique(&mut candidates, std::env::temp_dir().join("lantoss"));
+        push_unique(
+            &mut candidates,
+            std::env::current_dir()
+                .unwrap_or_else(|_| PathBuf::from("."))
+                .join(".lantoss"),
+        );
+
+        let primary = candidates
+            .first()
+            .cloned()
             .unwrap_or_else(|| PathBuf::from(".lantoss"));
-        match prepare_root(&primary) {
-            Ok(()) => Ok(Self::at(primary)),
-            Err(primary_err) => {
-                let fallback = std::env::current_dir()
-                    .unwrap_or_else(|_| PathBuf::from("."))
-                    .join(".lantoss");
-                if fallback == primary {
-                    return Err(primary_err
-                        .context("请用 --config-dir 指定一个可写目录，或设置 LANTOSS_CONFIG_DIR"));
+        let mut failures = Vec::new();
+        let mut chosen = None;
+        for root in candidates {
+            match prepare_root(&root) {
+                Ok(()) => {
+                    chosen = Some(root);
+                    break;
                 }
-                match prepare_root(&fallback) {
-                    Ok(()) => {
-                        tracing::warn!(
-                            "默认配置目录 {} 不可用（{}），本次改用 {}",
-                            primary.display(),
-                            primary_err,
-                            fallback.display()
-                        );
-                        Ok(Self::at(fallback))
-                    }
-                    Err(fallback_err) => Err(fallback_err.context(format!(
-                        "默认配置目录 {} 不可写（{}），回退目录 {} 也不可用；请用 --config-dir 指定可写目录",
-                        primary.display(),
-                        primary_err,
-                        fallback.display()
-                    ))),
-                }
+                // `{:#}` keeps the OS error (e.g. "拒绝访问 (os error 5)") that
+                // callers previously lost when the context was displayed.
+                Err(err) => failures.push(format!("  {}: {err:#}", root.display())),
             }
         }
+
+        let Some(root) = chosen else {
+            bail!(
+                "默认配置目录及其备用目录均不可用：\n{}\n请用 --config-dir 指定可写目录，或设置 LANTOSS_CONFIG_DIR",
+                failures.join("\n")
+            );
+        };
+
+        if root != primary {
+            tracing::warn!("默认配置目录不可用，本次改用 {}", root.display());
+            for failure in &failures {
+                tracing::warn!("{failure}");
+            }
+            migrate_config(&primary, &root);
+        }
+        Ok(Self::at(root))
     }
 
     fn at(root: PathBuf) -> Self {
@@ -288,6 +308,40 @@ impl AppPaths {
     }
 }
 
+fn push_unique(candidates: &mut Vec<PathBuf>, path: PathBuf) {
+    if !candidates.contains(&path) {
+        candidates.push(path);
+    }
+}
+
+/// Keep the device identity and history when we have to fall back to another
+/// config directory. The original directory is usually still readable (only
+/// writes are denied), so copying the files avoids generating a new device
+/// fingerprint and silently dropping trusted peers.
+fn migrate_config(from: &Path, to: &Path) {
+    const FILES: &[&str] = &[
+        "settings.json",
+        "identity.json",
+        "identity.crt.pem",
+        "identity.key.pem",
+        "trusted.json",
+        "history.json",
+        "peers.json",
+    ];
+    for name in FILES {
+        let source = from.join(name);
+        let target = to.join(name);
+        if target.exists() {
+            continue;
+        }
+        match fs::copy(&source, &target) {
+            Ok(_) => tracing::info!("已从 {} 迁移 {}", source.display(), name),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => tracing::warn!("迁移 {} 失败：{err}", source.display()),
+        }
+    }
+}
+
 fn prepare_root(root: &Path) -> Result<()> {
     fs::create_dir_all(root).with_context(|| format!("无法创建配置目录 {}", root.display()))?;
     #[cfg(unix)]
@@ -307,7 +361,13 @@ fn prepare_root(root: &Path) -> Result<()> {
         .write(true)
         .create_new(true)
         .open(&probe)
-        .with_context(|| format!("配置目录不可写 {}", root.display()))?;
+        .with_context(|| {
+            format!(
+                "配置目录不可写 {}（探测文件 {}）",
+                root.display(),
+                probe.display()
+            )
+        })?;
     drop(file);
     let _ = fs::remove_file(&probe);
     Ok(())
