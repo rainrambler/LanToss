@@ -1678,6 +1678,7 @@ dependencies = [
  "mime_guess",
  "open",
  "percent-encoding",
+ "raw-window-handle",
  "rcgen",
  "rfd",
  "rustls",

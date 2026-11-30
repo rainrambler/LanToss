@@ -7,6 +7,8 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
+#[cfg(windows)]
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -19,6 +21,8 @@ use eframe::egui::{
 use futures_util::{stream, StreamExt};
 use http_body_util::StreamBody;
 use hyper::body::{Bytes, Frame as BodyFrame};
+#[cfg(windows)]
+use raw_window_handle::{HasWindowHandle, RawWindowHandle, Win32WindowHandle};
 use tokio::runtime::Handle;
 use tokio_util::io::ReaderStream;
 
@@ -123,6 +127,12 @@ struct NativeApp {
     logged_metrics: bool,
     tx: Sender<UiEvent>,
     rx: Receiver<UiEvent>,
+    #[cfg(windows)]
+    tray: Option<crate::tray::TrayIcon>,
+    #[cfg(windows)]
+    main_hwnd: isize,
+    #[cfg(windows)]
+    exit_requested: Arc<AtomicBool>,
 }
 
 struct SpeedSample {
@@ -143,6 +153,18 @@ impl NativeApp {
             .map(|peer| peer.id.clone());
         let (tx, rx) = mpsc::channel();
         let lang = Lang::from_code(&snapshot.settings.language);
+        #[cfg(windows)]
+        let main_hwnd = match cc.window_handle() {
+            Ok(handle) => match handle.as_raw() {
+                RawWindowHandle::Win32(Win32WindowHandle { hwnd, .. }) => hwnd.get(),
+                _ => 0,
+            },
+            Err(_) => 0,
+        };
+        #[cfg(windows)]
+        let exit_requested = Arc::new(AtomicBool::new(false));
+        #[cfg(windows)]
+        let tray = crate::tray::TrayIcon::new(lang, main_hwnd, Arc::clone(&exit_requested));
         Self {
             state,
             runtime,
@@ -176,6 +198,12 @@ impl NativeApp {
             snapshot,
             tx,
             rx,
+            #[cfg(windows)]
+            tray,
+            #[cfg(windows)]
+            main_hwnd,
+            #[cfg(windows)]
+            exit_requested,
         }
     }
 
@@ -641,6 +669,21 @@ impl NativeApp {
 
 impl eframe::App for NativeApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        #[cfg(windows)]
+        {
+            // With the tray installed, closing the window hides it instead of
+            // quitting: the HTTP server and discovery keep running in the
+            // background. The tray's "Exit" sets the flag before posting
+            // WM_CLOSE, so that close is allowed through.
+            if self.tray.is_some()
+                && !self.exit_requested.load(Ordering::SeqCst)
+                && ui.ctx().input(|input| input.viewport().close_requested())
+            {
+                ui.ctx()
+                    .send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                crate::tray::hide_window(self.main_hwnd);
+            }
+        }
         let ctx = ui.ctx().clone();
         if !self.logged_metrics {
             self.logged_metrics = true;
