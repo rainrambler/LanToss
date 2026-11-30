@@ -22,15 +22,15 @@ use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Shell::{
     Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_SETVERSION,
-    NOTIFYICONDATAW, NOTIFYICON_VERSION_4,
+    NOTIFYICONDATAW, NOTIFYICONDATAW_0, NOTIFYICON_VERSION_4,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateIconFromResourceEx, CreatePopupMenu, CreateWindowExW, DefWindowProcW,
     DestroyIcon, DestroyMenu, DestroyWindow, DispatchMessageW, GetCursorPos, GetMessageW,
     PostMessageW, PostQuitMessage, RegisterClassW, SetForegroundWindow, ShowWindow,
-    TrackPopupMenuEx, TranslateMessage, UnregisterClassW, CS_DBLCLKS, HWND_MESSAGE, MF_STRING, MSG,
-    SW_HIDE, SW_RESTORE, TPM_RIGHTBUTTON, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU, WM_DESTROY,
-    WM_LBUTTONDBLCLK, WM_NULL, WM_RBUTTONUP, WM_USER, WNDCLASSW,
+    TrackPopupMenuEx, TranslateMessage, UnregisterClassW, CS_DBLCLKS, HICON, HWND_MESSAGE,
+    MF_STRING, MSG, SW_HIDE, SW_RESTORE, TPM_RIGHTBUTTON, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU,
+    WM_DESTROY, WM_LBUTTONDBLCLK, WM_NULL, WM_RBUTTONUP, WM_USER, WNDCLASSW,
 };
 
 use crate::i18n::{pick, Lang};
@@ -50,8 +50,8 @@ struct TrayState {
 }
 
 thread_local! {
-    static STATE: RefCell<Option<TrayState>> = RefCell::new(None);
-    static ICON: RefCell<windows_sys::Win32::UI::WindowsAndMessaging::HICON> = RefCell::new(ptr::null_mut());
+    static STATE: RefCell<Option<TrayState>> = const { RefCell::new(None) };
+    static ICON: RefCell<HICON> = const { RefCell::new(ptr::null_mut()) };
 }
 
 /// Owns the tray icon. Dropping it asks the tray thread to remove the icon and
@@ -69,8 +69,8 @@ impl TrayIcon {
         if main_hwnd == 0 {
             return None;
         }
-        let show_text = wide(&pick(lang, "显示窗口", "Show Window"));
-        let exit_text = wide(&pick(lang, "退出 LanToss", "Exit LanToss"));
+        let show_text = wide(pick(lang, "显示窗口", "Show Window"));
+        let exit_text = wide(pick(lang, "退出 LanToss", "Exit LanToss"));
         let (ready_tx, ready_rx) = mpsc::sync_channel(1);
         let thread = thread::spawn(move || {
             STATE.with(|slot| {
@@ -157,7 +157,7 @@ unsafe extern "system" fn wnd_proc(
             0
         }
         WM_COMMAND => {
-            match (wparam as usize) & 0xffff {
+            match wparam & 0xffff {
                 ID_SHOW => STATE.with(|slot| {
                     if let Some(state) = slot.borrow().as_ref() {
                         restore_window(state.main_hwnd);
@@ -217,11 +217,13 @@ unsafe fn show_menu(hwnd: HWND) {
 unsafe fn create_icon_window() -> Option<HWND> {
     let class = wide(CLASS);
     let instance = GetModuleHandleW(ptr::null());
-    let mut wc = WNDCLASSW::default();
-    wc.style = CS_DBLCLKS;
-    wc.lpfnWndProc = Some(wnd_proc);
-    wc.hInstance = instance;
-    wc.lpszClassName = class.as_ptr();
+    let wc = WNDCLASSW {
+        style: CS_DBLCLKS,
+        lpfnWndProc: Some(wnd_proc),
+        hInstance: instance,
+        lpszClassName: class.as_ptr(),
+        ..Default::default()
+    };
     if RegisterClassW(&wc) == 0 {
         tracing::warn!("无法注册托盘窗口类");
         return None;
@@ -246,12 +248,6 @@ unsafe fn create_icon_window() -> Option<HWND> {
         return None;
     }
 
-    let mut data = NOTIFYICONDATAW::default();
-    data.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
-    data.hWnd = hwnd;
-    data.uID = 1;
-    data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
-    data.uCallbackMessage = WM_TRAY;
     // Version 3 means the DIB carries a 32bpp alpha channel; ask for a
     // 16x16 tray-sized copy instead of the default 32x32 resource size.
     let icon = CreateIconFromResourceEx(
@@ -270,13 +266,21 @@ unsafe fn create_icon_window() -> Option<HWND> {
         return None;
     }
     ICON.with(|slot| *slot.borrow_mut() = icon);
-    data.hIcon = icon;
-    let tip = wide("LanToss");
-    let slots = ptr::addr_of_mut!(data.szTip) as *mut u16;
-    for (index, unit) in tip.iter().take(128).enumerate() {
-        // `NOTIFYICONDATAW` is packed on x86; avoid forming references to it.
-        ptr::write_unaligned(slots.add(index), *unit);
+
+    let mut tip = [0u16; 128];
+    for (slot, unit) in tip.iter_mut().zip(wide("LanToss").iter()) {
+        *slot = *unit;
     }
+    let data = NOTIFYICONDATAW {
+        cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: hwnd,
+        uID: 1,
+        uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP,
+        uCallbackMessage: WM_TRAY,
+        hIcon: icon,
+        szTip: tip,
+        ..Default::default()
+    };
     if Shell_NotifyIconW(NIM_ADD, &data) == 0 {
         tracing::warn!("无法添加托盘图标");
         DestroyIcon(icon);
@@ -285,17 +289,27 @@ unsafe fn create_icon_window() -> Option<HWND> {
         UnregisterClassW(class.as_ptr(), instance);
         return None;
     }
-    data.uFlags = 0;
-    data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
-    Shell_NotifyIconW(NIM_SETVERSION, &data);
+    let version = NOTIFYICONDATAW {
+        cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: hwnd,
+        uID: 1,
+        uFlags: 0,
+        Anonymous: NOTIFYICONDATAW_0 {
+            uVersion: NOTIFYICON_VERSION_4,
+        },
+        ..Default::default()
+    };
+    Shell_NotifyIconW(NIM_SETVERSION, &version);
     Some(hwnd)
 }
 
 unsafe fn remove_icon(hwnd: HWND) {
-    let mut data = NOTIFYICONDATAW::default();
-    data.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
-    data.hWnd = hwnd;
-    data.uID = 1;
+    let data = NOTIFYICONDATAW {
+        cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: hwnd,
+        uID: 1,
+        ..Default::default()
+    };
     Shell_NotifyIconW(NIM_DELETE, &data);
 }
 
