@@ -76,14 +76,12 @@
           </div>
 
           <div id="filesPane">
-            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="拖入文件或文件夹，或点击选择" data-i18n-aria="drop.aria">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="拖入文件或文件夹，或点击选择" data-i18n-aria="drop.aria" data-i18n-title="drop.hintMouse">
               <div class="drop-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
               </div>
               <strong class="mouse-only" data-i18n="drop.titleMouse">拖入文件或文件夹</strong>
               <strong class="touch-only" data-i18n="drop.titleTouch">选择要发送的文件</strong>
-              <span class="mouse-only" data-i18n="drop.hintMouse">或从下面选择，支持整个目录</span>
-              <span class="touch-only" data-i18n="drop.hintTouch">支持多选，选好后点发送</span>
               <div class="drop-actions">
                 <button class="soft-button" id="chooseFilesBtn" type="button" data-i18n="drop.chooseFiles">选择文件</button>
                 <button class="soft-button" id="chooseFolderBtn" type="button" data-i18n="drop.chooseFolder">选择文件夹</button>
@@ -110,7 +108,7 @@
                       placeholder="粘贴或输入要发送的文本…" data-i18n-placeholder="text.placeholder"></textarea>
             <div class="text-meta">
               <span id="textCounter">0 字 · 0 B</span>
-              <span data-i18n="text.limit">上限 128 KB，接收方会存成 .txt</span>
+              <span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="text.limit" data-i18n-aria="text.limit">?</span>
             </div>
           </div>
 
@@ -167,7 +165,7 @@
             <span class="section-kicker">RECENT</span>
             <h2 id="historyTitle" data-i18n="history.title">最近记录</h2>
           </div>
-          <span class="section-note" data-i18n="history.localOnly">只保存在本机</span>
+          <span class="hint-dot align-right" tabindex="0" role="img" data-i18n-tooltip="history.localOnly" data-i18n-aria="history.localOnly">?</span>
         </div>
         <div class="history-list" id="historyList"></div>
         <div class="empty-state slim" id="historyEmpty">
@@ -248,12 +246,12 @@
           <input id="downloadDirInput" type="text" autocomplete="off">
         </label>
         <label class="switch-row">
-          <span><strong data-i18n="settings.autoAccept">自动接收受信任设备</strong><small data-i18n="settings.autoAcceptHint">仅对已信任的证书指纹生效</small></span>
+          <span><strong data-i18n="settings.autoAccept">自动接收受信任设备</strong><span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="settings.autoAcceptHint" data-i18n-aria="settings.autoAcceptHint">?</span></span>
           <input id="autoAcceptInput" type="checkbox">
           <span class="switch" aria-hidden="true"></span>
         </label>
         <label class="switch-row">
-          <span><strong data-i18n="settings.openFolder">接收完成后打开文件夹</strong><small data-i18n="settings.openFolderHint">仅在接收端生效</small></span>
+          <span><strong data-i18n="settings.openFolder">接收完成后打开文件夹</strong><span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="settings.openFolderHint" data-i18n-aria="settings.openFolderHint">?</span></span>
           <input id="openFolderInput" type="checkbox">
           <span class="switch" aria-hidden="true"></span>
         </label>
@@ -271,10 +269,10 @@
         </div>
         <div class="identity-row fingerprint-row">
           <span data-i18n="settings.fingerprint">身份指纹</span>
+          <span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="settings.fingerprintNote" data-i18n-aria="settings.fingerprintNote">?</span>
           <code id="settingsFingerprint">—</code>
           <button class="mini-button" id="copyFingerprintBtn" type="button" data-i18n="settings.copy">复制</button>
         </div>
-        <p class="identity-note" data-i18n="settings.fingerprintNote">双方首次连接会固定此指纹；指纹变化时将拒绝连接。</p>
       </div>
     </div>
   </div>

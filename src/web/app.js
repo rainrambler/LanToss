@@ -91,7 +91,6 @@ const MESSAGES = {
     "drop.titleMouse": "拖入文件或文件夹",
     "drop.titleTouch": "选择要发送的文件",
     "drop.hintMouse": "或从下面选择，支持整个目录",
-    "drop.hintTouch": "支持多选，选好后点发送",
     "drop.chooseFiles": "选择文件",
     "drop.chooseFolder": "选择文件夹",
     "files.none": "已选择 0 个文件",
@@ -254,7 +253,6 @@ const MESSAGES = {
     "drop.titleMouse": "Drop files or folders",
     "drop.titleTouch": "Choose files to send",
     "drop.hintMouse": "Or pick below — whole folders are supported",
-    "drop.hintTouch": "Select one or more files, then tap Send",
     "drop.chooseFiles": "Choose files",
     "drop.chooseFolder": "Choose folder",
     "files.none": "No files selected",
@@ -485,6 +483,9 @@ function applyLanguage() {
   });
   document.querySelectorAll("[data-i18n-title]").forEach((el) => {
     el.title = t(el.dataset.i18nTitle);
+  });
+  document.querySelectorAll("[data-i18n-tooltip]").forEach((el) => {
+    el.dataset.tooltip = t(el.dataset.i18nTooltip);
   });
   document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
     el.setAttribute("aria-label", t(el.dataset.i18nAria));
@@ -1379,6 +1380,18 @@ function bindEvents() {
   $("refreshDiscoveryBtn").addEventListener("click", async () => {
     toast(t("toast.refreshing"), "warn");
     await refresh().catch(() => {});
+  });
+
+  // Help markers inside labels must not toggle their checkbox; a tap should only
+  // reveal the tooltip (CSS :focus) and leave the setting untouched.
+  document.querySelectorAll(".hint-dot").forEach((el) => {
+    el.addEventListener("click", (event) => {
+      if (event.target.closest("label")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      el.focus();
+    });
   });
 
   document.querySelectorAll("[data-close]").forEach((button) => {

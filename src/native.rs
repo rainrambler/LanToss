@@ -54,8 +54,8 @@ pub fn run(state: Arc<AppState>, runtime: Handle) -> Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(pick(lang, "LanToss · 局域网快传", "LanToss · LAN Transfer"))
-            .with_inner_size([1120.0, 640.0])
-            .with_min_inner_size([860.0, 520.0])
+            .with_inner_size([1200.0, 700.0])
+            .with_min_inner_size([960.0, 580.0])
             .with_clamp_size_to_monitor_size(true)
             .with_icon(app_icon()),
         centered: true,
@@ -695,10 +695,10 @@ impl NativeApp {
                 ui.horizontal(|ui| {
                     draw_brand_mark(ui);
                     ui.vertical(|ui| {
-                        ui.label(RichText::new("LanToss").size(20.0).strong());
+                        ui.label(RichText::new("LanToss").size(22.0).strong());
                         ui.label(
                             RichText::new(pick(self.lang, "局域网快传", "LAN TRANSFER"))
-                                .size(9.0)
+                                .size(12.0)
                                 .color(MUTED)
                                 .extra_letter_spacing(1.0),
                         );
@@ -712,11 +712,11 @@ impl NativeApp {
                         .inner_margin(Margin::symmetric(10, 6))
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
-                                ui.label(RichText::new("●").size(9.0).color(ACCENT));
+                                ui.label(RichText::new("●").size(12.0).color(ACCENT));
                                 ui.vertical(|ui| {
                                     ui.label(
                                         RichText::new(&self.snapshot.device.device.alias)
-                                            .size(12.0)
+                                            .size(14.0)
                                             .strong(),
                                     );
                                     ui.label(
@@ -725,7 +725,7 @@ impl NativeApp {
                                             self.snapshot.device.local_ip,
                                             self.snapshot.device.device.port
                                         ))
-                                        .size(9.0)
+                                        .size(12.0)
                                         .color(MUTED_2)
                                         .monospace(),
                                     );
@@ -735,7 +735,7 @@ impl NativeApp {
                                     RichText::new(short_fp(
                                         &self.snapshot.device.device.fingerprint,
                                     ))
-                                    .size(9.0)
+                                    .size(12.0)
                                     .color(MUTED_2)
                                     .monospace(),
                                 );
@@ -776,7 +776,7 @@ impl NativeApp {
     fn draw_side(&mut self, ui: &mut egui::Ui) {
         egui::Panel::left("peers")
             .resizable(false)
-            .exact_size(288.0)
+            .exact_size(320.0)
             .frame(
                 Frame::new()
                     .fill(SIDE_BG)
@@ -787,9 +787,14 @@ impl NativeApp {
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new(pick(self.lang, "附近设备", "Nearby devices"))
-                            .size(16.0)
+                            .size(18.0)
                             .strong(),
-                    );
+                    )
+                    .on_hover_text(pick(
+                        self.lang,
+                        "同一局域网内自动发现；也可手动输入 IP。",
+                        "Discovered automatically on your LAN; you can also enter an IP.",
+                    ));
                     let online = self.snapshot.peers.iter().filter(|p| p.online).count();
                     ui.label(
                         RichText::new(pick_owned(
@@ -797,12 +802,18 @@ impl NativeApp {
                             format!("{online} 在线"),
                             format!("{online} online"),
                         ))
-                        .size(9.0)
+                        .size(12.0)
                         .color(if online > 0 { ACCENT } else { MUTED_2 }),
                     );
+                    ui.label(RichText::new("?").size(12.0).color(MUTED_2))
+                        .on_hover_text(pick(
+                            self.lang,
+                            "右键设备可刷新、复制指纹或移除",
+                            "Right-click a device to refresh, copy its fingerprint, or remove it",
+                        ));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui
-                            .small_button("＋")
+                            .button("＋")
                             .on_hover_text(pick(self.lang, "手动添加", "Add manually"))
                             .clicked()
                         {
@@ -811,16 +822,6 @@ impl NativeApp {
                         }
                     });
                 });
-                ui.add_space(4.0);
-                ui.label(
-                    RichText::new(pick(
-                        self.lang,
-                        "同一局域网内自动发现；也可手动输入 IP。",
-                        "Discovered automatically on your LAN; you can also enter an IP.",
-                    ))
-                    .size(9.5)
-                    .color(MUTED_2),
-                );
                 ui.add_space(8.0);
 
                 if self.snapshot.peers.is_empty() {
@@ -832,14 +833,14 @@ impl NativeApp {
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.vertical_centered(|ui| {
-                                ui.label(RichText::new("◌").size(28.0).color(ACCENT));
+                                ui.label(RichText::new("◌").size(30.0).color(ACCENT));
                                 ui.label(
                                     RichText::new(pick(
                                         self.lang,
                                         "正在搜索设备",
                                         "Searching for devices",
                                     ))
-                                    .size(12.0)
+                                    .size(14.0)
                                     .strong(),
                                 );
                                 ui.label(
@@ -848,7 +849,7 @@ impl NativeApp {
                                         "确保对方也打开了 LanToss",
                                         "Make sure LanToss is running there",
                                     ))
-                                    .size(9.5)
+                                    .size(12.0)
                                     .color(MUTED_2),
                                 );
                             });
@@ -887,16 +888,16 @@ impl NativeApp {
                                     ui.horizontal(|ui| {
                                         ui.label(
                                             RichText::new(if peer.online { "●" } else { "○" })
-                                                .size(10.0)
+                                                .size(12.0)
                                                 .color(if peer.online { ACCENT } else { MUTED_2 }),
                                         );
                                         ui.vertical(|ui| {
                                             ui.label(
-                                                RichText::new(&peer.alias).size(12.0).strong(),
+                                                RichText::new(&peer.alias).size(14.0).strong(),
                                             );
                                             ui.label(
                                                 RichText::new(&peer.address)
-                                                    .size(9.0)
+                                                    .size(12.0)
                                                     .color(MUTED_2)
                                                     .monospace(),
                                             );
@@ -911,7 +912,7 @@ impl NativeApp {
                                                             "已信任",
                                                             "Trusted",
                                                         ))
-                                                        .size(8.5)
+                                                        .size(12.0)
                                                         .color(WARM),
                                                     );
                                                 }
@@ -920,7 +921,7 @@ impl NativeApp {
                                                         RichText::new(pick(
                                                             self.lang, "手动", "Manual",
                                                         ))
-                                                        .size(8.5)
+                                                        .size(12.0)
                                                         .color(MUTED_2),
                                                     );
                                                 }
@@ -997,21 +998,12 @@ impl NativeApp {
                 ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
                     ui.add_space(4.0);
                     ui.label(
-                        RichText::new(pick(
-                            self.lang,
-                            "右键设备可刷新、复制指纹或移除",
-                            "Right-click a device to refresh, copy its fingerprint, or remove it",
-                        ))
-                        .size(8.5)
-                        .color(MUTED_2),
-                    );
-                    ui.label(
                         RichText::new(pick_owned(
                             self.lang,
                             format!("配置：{}", self.state.paths.root.display()),
                             format!("Config: {}", self.state.paths.root.display()),
                         ))
-                        .size(8.5)
+                        .size(12.0)
                         .color(MUTED_2),
                     );
                 });
@@ -1049,14 +1041,14 @@ impl NativeApp {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        ui.label(RichText::new("SEND").size(9.0).color(ACCENT).strong());
+                        ui.label(RichText::new("SEND").size(12.0).color(ACCENT).strong());
                         ui.label(
                             RichText::new(if self.send_mode == SendMode::Text {
                                 pick(self.lang, "发送文本", "Send text")
                             } else {
                                 pick(self.lang, "发送文件", "Send files")
                             })
-                            .size(22.0)
+                            .size(24.0)
                             .strong(),
                         );
                     });
@@ -1084,7 +1076,7 @@ impl NativeApp {
                             .corner_radius(CornerRadius::same(20))
                             .inner_margin(Margin::symmetric(10, 4))
                             .show(ui, |ui| {
-                                ui.label(RichText::new(text).size(9.5).color(color));
+                                ui.label(RichText::new(text).size(12.0).color(color));
                             });
                     });
                 });
@@ -1111,12 +1103,12 @@ impl NativeApp {
                                 };
                                 let button = egui::Button::new(
                                     RichText::new(pick(self.lang, zh, en))
-                                        .size(11.5)
+                                        .size(13.0)
                                         .color(color),
                                 )
                                 .fill(fill)
                                 .corner_radius(CornerRadius::same(7))
-                                .min_size(Vec2::new(76.0, 26.0));
+                                .min_size(Vec2::new(88.0, 32.0));
                                 if ui.add(button).clicked() {
                                     self.send_mode = mode;
                                 }
@@ -1141,14 +1133,14 @@ impl NativeApp {
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.vertical_centered(|ui| {
-                                ui.label(RichText::new("↓").size(26.0).color(ACCENT));
+                                ui.label(RichText::new("↓").size(28.0).color(ACCENT));
                                 ui.label(
                                     RichText::new(pick(
                                         self.lang,
                                         "拖入文件或文件夹",
                                         "Drop files or folders",
                                     ))
-                                    .size(14.0)
+                                    .size(16.0)
                                     .strong(),
                                 );
                                 ui.label(
@@ -1157,7 +1149,7 @@ impl NativeApp {
                                         "支持整个目录，目录结构会原样保留",
                                         "Whole folders are supported; their structure is preserved",
                                     ))
-                                    .size(9.5)
+                                    .size(12.0)
                                     .color(MUTED_2),
                                 );
                                 ui.add_space(6.0);
@@ -1203,11 +1195,11 @@ impl NativeApp {
                                         human_bytes(total)
                                     ),
                                 ))
-                                .size(10.0)
+                                .size(12.0)
                                 .color(MUTED),
                             );
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.small_button(pick(self.lang, "清空", "Clear")).clicked() {
+                                if ui.button(pick(self.lang, "清空", "Clear")).clicked() {
                                     self.files.clear();
                                 }
                             });
@@ -1228,17 +1220,17 @@ impl NativeApp {
                                             ui.horizontal(|ui| {
                                                 ui.label(
                                                     RichText::new(file_extension(&file.name))
-                                                        .size(8.0)
+                                                        .size(12.0)
                                                         .color(STEEL)
                                                         .monospace()
                                                         .strong(),
                                                 );
                                                 ui.vertical(|ui| {
-                                                    ui.label(RichText::new(&file.name).size(10.5));
+                                                    ui.label(RichText::new(&file.name).size(12.0));
                                                     if file.relative_path != file.name {
                                                         ui.label(
                                                             RichText::new(&file.relative_path)
-                                                                .size(8.5)
+                                                                .size(12.0)
                                                                 .color(MUTED_2),
                                                         );
                                                     }
@@ -1246,12 +1238,12 @@ impl NativeApp {
                                                 ui.with_layout(
                                                     Layout::right_to_left(Align::Center),
                                                     |ui| {
-                                                        if ui.small_button("×").clicked() {
+                                                        if ui.button("×").clicked() {
                                                             remove = Some(index);
                                                         }
                                                         ui.label(
                                                             RichText::new(human_bytes(file.size))
-                                                                .size(9.0)
+                                                                .size(12.0)
                                                                 .color(MUTED)
                                                                 .monospace(),
                                                         );
@@ -1317,7 +1309,7 @@ impl NativeApp {
                                     human_bytes(bytes)
                                 ),
                             ))
-                            .size(9.5)
+                            .size(12.0)
                             .color(if over {
                                 DANGER
                             } else {
@@ -1331,7 +1323,7 @@ impl NativeApp {
                                     format!("上限 {}", human_bytes(MAX_TEXT_BYTES)),
                                     format!("Limit {}", human_bytes(MAX_TEXT_BYTES)),
                                 ))
-                                .size(9.5)
+                                .size(12.0)
                                 .color(if over {
                                     DANGER
                                 } else {
@@ -1351,9 +1343,9 @@ impl NativeApp {
                 let has_target = target_info.is_some();
                 ui.horizontal(|ui| {
                     if let Some((alias, address)) = &target_info {
-                        ui.label(RichText::new("●").size(8.0).color(ACCENT));
-                        ui.label(RichText::new(alias).size(10.5));
-                        ui.label(RichText::new(address).size(9.0).color(MUTED_2).monospace());
+                        ui.label(RichText::new("●").size(12.0).color(ACCENT));
+                        ui.label(RichText::new(alias).size(12.0));
+                        ui.label(RichText::new(address).size(12.0).color(MUTED_2).monospace());
                     } else {
                         ui.label(
                             RichText::new(pick(
@@ -1361,7 +1353,7 @@ impl NativeApp {
                                 "点击左侧设备以选择接收方",
                                 "Select a device on the left as the receiver",
                             ))
-                            .size(10.0)
+                            .size(12.0)
                             .color(MUTED_2),
                         );
                     }
@@ -1384,7 +1376,7 @@ impl NativeApp {
                             .add_enabled(
                                 enabled,
                                 egui::Button::new(
-                                    RichText::new(label).size(12.0).strong().color(if enabled {
+                                    RichText::new(label).size(14.0).strong().color(if enabled {
                                         Color32::WHITE
                                     } else {
                                         MUTED
@@ -1392,7 +1384,7 @@ impl NativeApp {
                                 )
                                 .fill(if enabled { ACCENT } else { CARD })
                                 .corner_radius(CornerRadius::same(8))
-                                .min_size(Vec2::new(112.0, 34.0)),
+                                .min_size(Vec2::new(126.0, 38.0)),
                             )
                             .clicked()
                         {
@@ -1422,7 +1414,7 @@ impl NativeApp {
                     "暂无进行中的传输",
                     "No transfers in progress",
                 ))
-                .size(10.5)
+                .size(12.0)
                 .color(MUTED_2),
             );
             return;
@@ -1453,7 +1445,7 @@ impl NativeApp {
                     ui.horizontal(|ui| {
                         ui.label(
                             RichText::new(if incoming { "↓" } else { "↑" })
-                                .size(20.0)
+                                .size(22.0)
                                 .color(if incoming { WARM } else { ACCENT }),
                         );
                         ui.vertical(|ui| {
@@ -1467,7 +1459,7 @@ impl NativeApp {
                                     },
                                     transfer.peer_alias
                                 ))
-                                .size(11.5)
+                                .size(13.0)
                                 .strong(),
                             );
                             ui.label(
@@ -1486,14 +1478,14 @@ impl NativeApp {
                                         transfer.peer_address
                                     ),
                                 ))
-                                .size(9.0)
+                                .size(12.0)
                                 .color(MUTED_2),
                             );
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(
                                 RichText::new(status_label(self.lang, transfer.status))
-                                    .size(9.5)
+                                    .size(12.0)
                                     .color(status_color(transfer.status)),
                             );
                         });
@@ -1512,7 +1504,7 @@ impl NativeApp {
                                     human_bytes(transfer.transferred),
                                     human_bytes(transfer.total_size)
                                 ))
-                                .size(9.0)
+                                .size(12.0)
                                 .color(TEXT),
                             ),
                     );
@@ -1546,12 +1538,12 @@ impl NativeApp {
                                         )
                                     ),
                                 ))
-                                .size(9.0)
+                                .size(12.0)
                                 .color(MUTED_2),
                             );
                         }
                         if let Some(err) = &transfer.error {
-                            ui.label(RichText::new(err).size(9.0).color(DANGER));
+                            ui.label(RichText::new(err).size(12.0).color(DANGER));
                         }
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if transfer.status.is_active()
@@ -1561,7 +1553,7 @@ impl NativeApp {
                                     .add(
                                         egui::Button::new(
                                             RichText::new(pick(self.lang, "取消", "Cancel"))
-                                                .size(9.5)
+                                                .size(12.0)
                                                 .color(DANGER),
                                         )
                                         .fill(Color32::TRANSPARENT)
@@ -1579,7 +1571,7 @@ impl NativeApp {
                                     .add(
                                         egui::Button::new(
                                             RichText::new(pick(self.lang, "接收", "Receive"))
-                                                .size(9.5)
+                                                .size(12.0)
                                                 .strong()
                                                 .color(Color32::WHITE),
                                         )
@@ -1648,7 +1640,7 @@ impl NativeApp {
         if history.is_empty() {
             ui.label(
                 RichText::new(pick(self.lang, "还没有传输记录", "No transfer history yet"))
-                    .size(10.5)
+                    .size(12.0)
                     .color(MUTED_2),
             );
             return;
@@ -1670,7 +1662,7 @@ impl NativeApp {
                             } else {
                                 "↑"
                             })
-                            .size(13.0)
+                            .size(15.0)
                             .color(MUTED_2),
                         );
                         ui.vertical(|ui| {
@@ -1688,7 +1680,7 @@ impl NativeApp {
                                         transfer.files.len()
                                     ),
                                 ))
-                                .size(10.0),
+                                .size(12.0),
                             );
                             ui.label(
                                 RichText::new(format!(
@@ -1696,7 +1688,7 @@ impl NativeApp {
                                     format_time(transfer.updated_at),
                                     status_label(self.lang, transfer.status)
                                 ))
-                                .size(8.5)
+                                .size(12.0)
                                 .color(
                                     if transfer.status == TransferStatus::Completed {
                                         ACCENT
@@ -1710,16 +1702,16 @@ impl NativeApp {
                             if transfer.direction == Direction::Incoming
                                 && transfer.status == TransferStatus::Completed
                                 && transfer.save_dir.is_some()
-                                && ui.small_button(pick(self.lang, "打开", "Open")).clicked()
+                                && ui.button(pick(self.lang, "打开", "Open")).clicked()
                             {
                                 open = Some(transfer.id.clone());
                             }
-                            if ui.small_button("×").clicked() {
+                            if ui.button("×").clicked() {
                                 delete = Some(transfer.id.clone());
                             }
                             ui.label(
                                 RichText::new(human_bytes(transfer.total_size))
-                                    .size(9.0)
+                                    .size(12.0)
                                     .color(MUTED)
                                     .monospace(),
                             );
@@ -1768,14 +1760,14 @@ impl NativeApp {
             )
             .show(ctx, |ui| {
                 ui.set_width(500.0);
-                ui.label(RichText::new("INCOMING").size(9.0).color(ACCENT).strong());
+                ui.label(RichText::new("INCOMING").size(12.0).color(ACCENT).strong());
                 ui.label(
                     RichText::new(pick_owned(
                         self.lang,
                         format!("「{}」想发送文件", transfer.peer_alias),
                         format!("{} wants to send files", transfer.peer_alias),
                     ))
-                    .size(21.0)
+                    .size(23.0)
                     .strong(),
                 );
                 ui.label(
@@ -1792,7 +1784,7 @@ impl NativeApp {
                             human_bytes(transfer.total_size)
                         ),
                     ))
-                    .size(10.0)
+                    .size(12.0)
                     .color(MUTED),
                 );
                 if let Some(message) = &transfer.message {
@@ -1802,7 +1794,7 @@ impl NativeApp {
                         .corner_radius(CornerRadius::same(8))
                         .inner_margin(Margin::same(8))
                         .show(ui, |ui| {
-                            ui.label(RichText::new(message).size(10.0));
+                            ui.label(RichText::new(message).size(12.0));
                         });
                 }
                 ui.add_space(8.0);
@@ -1820,17 +1812,17 @@ impl NativeApp {
                                     ui.horizontal(|ui| {
                                         ui.label(
                                             RichText::new(file_extension(&file.name))
-                                                .size(8.0)
+                                                .size(12.0)
                                                 .color(STEEL)
                                                 .monospace(),
                                         );
-                                        ui.label(RichText::new(&file.relative_path).size(9.5));
+                                        ui.label(RichText::new(&file.relative_path).size(12.0));
                                         ui.with_layout(
                                             Layout::right_to_left(Align::Center),
                                             |ui| {
                                                 ui.label(
                                                     RichText::new(human_bytes(file.size))
-                                                        .size(8.5)
+                                                        .size(12.0)
                                                         .color(MUTED_2)
                                                         .monospace(),
                                                 );
@@ -1845,7 +1837,7 @@ impl NativeApp {
                                             format!("另有 {} 个文件…", transfer.files.len() - 40),
                                             format!("{} more files…", transfer.files.len() - 40),
                                         ))
-                                        .size(9.0)
+                                        .size(12.0)
                                         .color(MUTED_2),
                                     );
                                 }
@@ -1862,7 +1854,7 @@ impl NativeApp {
                 );
                 ui.label(
                     RichText::new(display_fingerprint(&transfer.peer_fingerprint))
-                        .size(8.0)
+                        .size(12.0)
                         .color(MUTED_2)
                         .monospace(),
                 );
@@ -1873,7 +1865,7 @@ impl NativeApp {
                             egui::Button::new(pick(self.lang, "拒绝", "Decline"))
                                 .fill(Color32::TRANSPARENT)
                                 .stroke(Stroke::new(1.0, MUTED_2))
-                                .min_size(Vec2::new(84.0, 34.0)),
+                                .min_size(Vec2::new(96.0, 38.0)),
                         )
                         .clicked()
                     {
@@ -1893,7 +1885,7 @@ impl NativeApp {
                                 )
                                 .fill(ACCENT)
                                 .corner_radius(CornerRadius::same(8))
-                                .min_size(Vec2::new(132.0, 34.0)),
+                                .min_size(Vec2::new(148.0, 38.0)),
                             )
                             .clicked()
                         {
@@ -1978,10 +1970,10 @@ impl NativeApp {
             )
             .show(ctx, |ui| {
                 ui.set_width(420.0);
-                ui.label(RichText::new("MANUAL").size(9.0).color(ACCENT).strong());
+                ui.label(RichText::new("MANUAL").size(12.0).color(ACCENT).strong());
                 ui.label(
                     RichText::new(pick(self.lang, "手动添加设备", "Add device manually"))
-                        .size(20.0)
+                        .size(22.0)
                         .strong(),
                 );
                 ui.label(
@@ -1990,7 +1982,7 @@ impl NativeApp {
                         "输入对方界面顶部显示的地址；自动发现被防火墙拦截时使用。",
                         "Enter the address shown at the top of the other device's UI; use this when discovery is blocked by a firewall.",
                     ))
-                    .size(10.0)
+                    .size(12.0)
                     .color(MUTED),
                 );
                 ui.add_space(10.0);
@@ -2007,7 +1999,7 @@ impl NativeApp {
                     submit = true;
                 }
                 if let Some(err) = &self.add_peer_error {
-                    ui.label(RichText::new(err).size(9.5).color(DANGER));
+                    ui.label(RichText::new(err).size(12.0).color(DANGER));
                 }
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
@@ -2062,19 +2054,19 @@ impl NativeApp {
                 ui.set_width(500.0);
                 ui.label(
                     RichText::new("PREFERENCES")
-                        .size(9.0)
+                        .size(12.0)
                         .color(ACCENT)
                         .strong(),
                 );
                 ui.label(
                     RichText::new(pick(self.lang, "设置", "Settings"))
-                        .size(20.0)
+                        .size(22.0)
                         .strong(),
                 );
                 ui.add_space(8.0);
                 ui.label(
                     RichText::new(pick(self.lang, "本机名称", "Device name"))
-                        .size(9.5)
+                        .size(12.0)
                         .color(MUTED),
                 );
                 ui.add(
@@ -2083,7 +2075,7 @@ impl NativeApp {
                 );
                 ui.label(
                     RichText::new(pick(self.lang, "接收文件保存到", "Save received files to"))
-                        .size(9.5)
+                        .size(12.0)
                         .color(MUTED),
                 );
                 ui.horizontal(|ui| {
@@ -2100,10 +2092,15 @@ impl NativeApp {
                     &mut self.settings_auto_accept,
                     pick(
                         self.lang,
-                        "自动接收受信任设备（仅对已固定指纹生效）",
-                        "Auto-accept trusted devices (pinned fingerprints only)",
+                        "自动接收受信任设备",
+                        "Auto-accept trusted devices",
                     ),
-                );
+                )
+                .on_hover_text(pick(
+                    self.lang,
+                    "仅对已固定指纹生效",
+                    "Pinned fingerprints only",
+                ));
                 ui.checkbox(
                     &mut self.settings_open_folder,
                     pick(
@@ -2111,11 +2108,16 @@ impl NativeApp {
                         "接收完成后自动打开文件夹",
                         "Open the folder when a transfer completes",
                     ),
-                );
+                )
+                .on_hover_text(pick(
+                    self.lang,
+                    "仅在接收端生效",
+                    "Receiver side only",
+                ));
                 ui.add_space(6.0);
                 ui.label(
                     RichText::new(pick(self.lang, "界面语言", "Language"))
-                        .size(9.5)
+                        .size(12.0)
                         .color(MUTED),
                 );
                 ui.horizontal(|ui| {
@@ -2123,7 +2125,7 @@ impl NativeApp {
                     ui.selectable_value(&mut self.settings_lang, Lang::En, "English");
                 });
                 if let Some(err) = &self.settings_error {
-                    ui.label(RichText::new(err).size(9.5).color(DANGER));
+                    ui.label(RichText::new(err).size(12.0).color(DANGER));
                 }
                 ui.add_space(10.0);
                 Frame::new()
@@ -2144,17 +2146,22 @@ impl NativeApp {
                                     display_fingerprint(&self.snapshot.device.device.fingerprint)
                                 ),
                             ))
-                            .size(8.0)
+                            .size(12.0)
                             .color(MUTED_2)
                             .monospace(),
-                        );
+                        )
+                        .on_hover_text(pick(
+                            self.lang,
+                            "双方首次连接会固定此指纹；指纹变化时将拒绝连接。",
+                            "The fingerprint is pinned on first contact; a changed fingerprint is rejected.",
+                        ));
                         ui.label(
                             RichText::new(pick_owned(
                                 self.lang,
                                 format!("设备 ID  {}", self.snapshot.device.device.id),
                                 format!("Device ID  {}", self.snapshot.device.device.id),
                             ))
-                            .size(8.0)
+                            .size(12.0)
                             .color(MUTED_2)
                             .monospace(),
                         );
@@ -2164,7 +2171,7 @@ impl NativeApp {
                                 format!("配置目录  {}", self.state.paths.root.display()),
                                 format!("Config dir  {}", self.state.paths.root.display()),
                             ))
-                            .size(8.0)
+                            .size(12.0)
                             .color(MUTED_2),
                         );
                     });
@@ -2250,7 +2257,7 @@ impl NativeApp {
                     .corner_radius(CornerRadius::same(9))
                     .inner_margin(Margin::symmetric(12, 8))
                     .show(ui, |ui| {
-                        ui.label(RichText::new(&toast.text).size(10.0).color(if toast.error {
+                        ui.label(RichText::new(&toast.text).size(12.0).color(if toast.error {
                             DANGER
                         } else {
                             TEXT
@@ -2281,8 +2288,8 @@ fn draw_brand_mark(ui: &mut egui::Ui) {
 fn section_header(ui: &mut egui::Ui, kicker: &str, title: &str) {
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
-            ui.label(RichText::new(kicker).size(8.5).color(ACCENT).strong());
-            ui.label(RichText::new(title).size(18.0).strong());
+            ui.label(RichText::new(kicker).size(12.0).color(ACCENT).strong());
+            ui.label(RichText::new(title).size(20.0).strong());
         });
     });
     ui.add_space(6.0);
@@ -2516,24 +2523,24 @@ fn configure_style(ctx: &egui::Context) {
 
     let mut style = (*ctx.style_of(egui::Theme::Dark)).clone();
     style.visuals = visuals;
-    style.spacing.item_spacing = Vec2::new(8.0, 7.0);
-    style.spacing.button_padding = Vec2::new(11.0, 5.0);
-    style.spacing.interact_size.y = 26.0;
+    style.spacing.item_spacing = Vec2::new(10.0, 9.0);
+    style.spacing.button_padding = Vec2::new(14.0, 7.0);
+    style.spacing.interact_size.y = 32.0;
     style
         .text_styles
-        .insert(TextStyle::Heading, FontId::proportional(22.0));
+        .insert(TextStyle::Heading, FontId::proportional(26.0));
     style
         .text_styles
-        .insert(TextStyle::Body, FontId::proportional(12.0));
+        .insert(TextStyle::Body, FontId::proportional(16.0));
     style
         .text_styles
-        .insert(TextStyle::Button, FontId::proportional(11.0));
+        .insert(TextStyle::Button, FontId::proportional(14.0));
     style
         .text_styles
-        .insert(TextStyle::Small, FontId::proportional(9.5));
+        .insert(TextStyle::Small, FontId::proportional(12.0));
     style
         .text_styles
-        .insert(TextStyle::Monospace, FontId::monospace(10.0));
+        .insert(TextStyle::Monospace, FontId::monospace(13.0));
     ctx.set_style_of(egui::Theme::Dark, style.clone());
     ctx.set_style_of(egui::Theme::Light, style);
     ctx.set_theme(egui::ThemePreference::Dark);
