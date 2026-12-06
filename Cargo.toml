@@ -23,7 +23,7 @@ dirs = "7"
 # `clipboard` wires egui-winit to the OS clipboard (arboard). Without it egui
 # silently falls back to an in-process buffer, so Ctrl+C/Ctrl+V never reach the
 # system clipboard and pasting text from other apps does nothing.
-eframe = { version = "0.37.0", optional = true, default-features = false, features = ["glow", "default_fonts", "wayland", "x11", "clipboard"] }
+eframe = { version = "0.38.0", optional = true, default-features = false, features = ["glow", "default_fonts", "wayland", "x11", "clipboard"] }
 futures-util = "0.3"
 hex = "0.4"
 hostname = "0.4"
@@ -54,9 +54,10 @@ webbrowser = "1"
 
 [target.'cfg(windows)'.dependencies]
 raw-window-handle = "0.6"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Console",
     "Win32_System_LibraryLoader",
