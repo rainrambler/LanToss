@@ -116,6 +116,10 @@ impl CertMaterial {
     }
 }
 
+// rustls 0.23.48 deprecated the ring provider because it has no post-quantum
+// algorithms. LanToss intentionally keeps the ring backend: it avoids the
+// aws-lc-rs native build dependency and PQ is not required for local LAN mTLS.
+#[allow(deprecated)]
 pub fn provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
