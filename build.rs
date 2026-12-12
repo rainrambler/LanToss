@@ -276,6 +276,10 @@ impl Tr {{
 /// Languages present in the catalog, in catalog order.
 pub const LANGUAGES: &[&str] = &[{languages}];
 
+/// Language self-names: untranslatable constants, always shown in their own
+/// language so the picker looks right regardless of the active UI language.
+pub const NATIVE_NAMES: &[(&str, &str)] = &[{names}];
+
 /// The base language: complete catalog, fallback target.
 pub const BASE_LANGUAGE: &str = {base:?};
 
@@ -299,6 +303,11 @@ fn is_round_million(count: i64) -> bool {{
         languages = I18N_LANGUAGES
             .iter()
             .map(|l| format!("{l:?}"))
+            .collect::<Vec<_>>()
+            .join(", "),
+        names = I18N_NATIVE_NAMES
+            .iter()
+            .map(|(code, name)| format!("({code:?}, {name:?})"))
             .collect::<Vec<_>>()
             .join(", "),
         base = I18N_BASE,

@@ -18,7 +18,7 @@ use tracing_subscriber::EnvFilter;
 use lantoss::client::{self, LocalIdentity, PeerTarget};
 use lantoss::config::{AppPaths, Settings};
 use lantoss::http::{self, ServerOptions};
-use lantoss::i18n::{Lang, Tr, pick_owned, tr};
+use lantoss::i18n::{Lang, Tr, tr, trf};
 use lantoss::model::{
     CompleteResponse, DeviceInfo, FileMeta, PROTOCOL, RemoteStatus, TransferRequest,
     TransferStatus, VERSION,
@@ -363,14 +363,7 @@ async fn run() -> Result<()> {
                 }
                 Err(err) => {
                     tracing::error!("native UI failed to start: {err}");
-                    eprintln!(
-                        "{}",
-                        pick_owned(
-                            lang,
-                            format!("原生界面启动失败：{err}"),
-                            format!("Native UI failed to start: {err}")
-                        )
-                    );
+                    eprintln!("{}", trf(lang, Tr::NativeRunUiFailedTo, &[("err", &err)]));
                     eprintln!("{}\n", tr(lang, Tr::NativeRunBackToThe));
                 }
             }
@@ -383,11 +376,7 @@ async fn run() -> Result<()> {
         tracing::warn!("could not open the browser: {err}");
         println!(
             "  {}\n",
-            pick_owned(
-                lang,
-                format!("请手动打开：{ui_url}"),
-                format!("Open this URL manually: {ui_url}")
-            )
+            trf(lang, Tr::NativeRunThisUrlManually, &[("ui_url", &ui_url)])
         );
     }
 

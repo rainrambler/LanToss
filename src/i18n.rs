@@ -78,7 +78,7 @@ mod generated {
     include!(concat!(env!("OUT_DIR"), "/i18n_gen.rs"));
 }
 
-pub use generated::{BASE_LANGUAGE, LANGUAGES, Tr};
+pub use generated::{BASE_LANGUAGE, LANGUAGES, NATIVE_NAMES, Tr};
 
 /// A catalog entry: a plain string or a plural table (`one`/`many`/`other`).
 #[derive(Debug)]
@@ -175,12 +175,16 @@ pub fn tr_plural(lang: Lang, key: Tr, count: i64) -> &'static str {
     key
 }
 
-/// Legacy owned-string helper retained for the ~32 `pick_owned` call sites in
-/// `native.rs` whose text is built with `format!` (interpolated error chains
-/// and the like). They migrate to `tr` + a formatting helper later; see
-/// docs/I18N.md.
-pub fn pick_owned(lang: Lang, zh: String, en: String) -> String {
-    if lang == Lang::Zh { zh } else { en }
+/// `tr` with `{name}` placeholder interpolation, mirroring the web runtime.
+/// Values render through `Display`; for Rust format specs such as anyhow's
+/// `{err:#}`, pass the preformatted value instead — the catalog never stores
+/// format specs.
+pub fn trf(lang: Lang, key: Tr, vars: &[(&str, &dyn std::fmt::Display)]) -> String {
+    let mut out = tr(lang, key).to_string();
+    for (name, value) in vars {
+        out = out.replace(&format!("{{{name}}}"), &value.to_string());
+    }
+    out
 }
 
 #[cfg(test)]
@@ -225,6 +229,20 @@ mod tests {
         // The base language never misses a key, so the key itself is only a
         // safety net; force it through an untranslatable plural-less entry.
         assert_eq!(tr(Lang::En, Tr::WebAppTitle), "LanToss · LAN Transfer");
+    }
+
+    #[test]
+    fn trf_interpolates_placeholders() {
+        assert_eq!(
+            trf(Lang::Zh, Tr::WebSendTarget, &[("alias", &"iPhone")]),
+            "发送到 iPhone",
+        );
+        assert_eq!(
+            trf(Lang::En, Tr::WebSendTarget, &[("alias", &"iPhone 15")]),
+            "Send to iPhone 15",
+        );
+        // Unknown names render as the key; missing placeholders stay literal.
+        assert_eq!(trf(Lang::En, Tr::WebSendTarget, &[]), "Send to {alias}",);
     }
 
     #[test]

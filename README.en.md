@@ -161,9 +161,9 @@ supported:
 
 - **Web / Android**: use the language picker in the top-right corner. The choice is
   remembered in the browser; untranslated entries fall back to English.
-- **Native desktop**: open **Settings → Language**. The choice is saved to the
-  configuration file. Native strings are still migrating to the shared catalog;
-  Chinese and English are fully translated for now.
+- **Native desktop**: open **Settings → Language** and pick Deutsch / English /
+  Español / Français / Italiano / 中文. The choice is saved to the configuration
+  file; Chinese and English are fully translated for now.
 
 Fresh installs default to English; existing configurations keep their saved
 language.

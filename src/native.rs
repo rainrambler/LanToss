@@ -29,7 +29,7 @@ use tokio_util::io::ReaderStream;
 use windows_sys::Win32::UI::Shell::IsUserAnAdmin;
 
 use crate::client;
-use crate::i18n::{Lang, Tr, pick_owned, tr};
+use crate::i18n::{Lang, NATIVE_NAMES, Tr, tr, trf};
 use crate::model::{
     Direction, FileMeta, KIND_TEXT, MAX_TEXT_BYTES, SettingsPatch, Snapshot, TransferStatus,
     TransferView,
@@ -302,11 +302,7 @@ impl NativeApp {
                     self.busy_send = false;
                     self.pending_text_send = false;
                     self.toast(
-                        pick_owned(
-                            self.lang,
-                            format!("传输失败：{err}"),
-                            format!("Transfer failed: {err}"),
-                        ),
+                        trf(self.lang, Tr::NativeDrainEventsFailedErr, &[("err", &err)]),
                         true,
                     );
                     self.refresh();
@@ -361,10 +357,10 @@ impl NativeApp {
                 }
             }
             Err(err) => self.toast(
-                pick_owned(
+                trf(
                     self.lang,
-                    format!("读取文件失败：{err:#}"),
-                    format!("Could not read the files: {err:#}"),
+                    Tr::NativeAddPathsNotReadThe,
+                    &[("err", &format!("{err:#}"))],
                 ),
                 true,
             ),
@@ -448,13 +444,10 @@ impl NativeApp {
         let size = bytes.len() as u64;
         if size > MAX_TEXT_BYTES {
             self.toast(
-                pick_owned(
+                trf(
                     self.lang,
-                    format!("文本超过 {}，请改用文件发送", human_bytes(MAX_TEXT_BYTES)),
-                    format!(
-                        "Text exceeds {}; send it as a file instead",
-                        human_bytes(MAX_TEXT_BYTES)
-                    ),
+                    Tr::NativeStartTextSendExceedsP1Send,
+                    &[("p1", &human_bytes(MAX_TEXT_BYTES))],
                 ),
                 true,
             );
@@ -462,11 +455,7 @@ impl NativeApp {
         }
         let lang = self.lang;
         let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
-        let name = pick_owned(
-            lang,
-            format!("文本-{stamp}.txt"),
-            format!("Text-{stamp}.txt"),
-        );
+        let name = trf(lang, Tr::NativeStartTextSendStampTxt, &[("stamp", &stamp)]);
         self.pending_text_send = true;
         self.busy_send = true;
         let state = Arc::clone(&self.state);
@@ -525,17 +514,17 @@ impl NativeApp {
         self.runtime.spawn(async move {
             match state.refresh_peer(&id).await {
                 Ok(peer) => {
-                    let _ = tx.send(UiEvent::Notice(pick_owned(
+                    let _ = tx.send(UiEvent::Notice(trf(
                         lang,
-                        format!("「{}」状态已刷新", peer.alias),
-                        format!("{} status refreshed", peer.alias),
+                        Tr::NativeRefreshPeerStatusRefreshed,
+                        &[("p1", &peer.alias)],
                     )));
                 }
                 Err(err) => {
-                    let _ = tx.send(UiEvent::Error(pick_owned(
+                    let _ = tx.send(UiEvent::Error(trf(
                         lang,
-                        format!("刷新失败：{err:#}"),
-                        format!("Refresh failed: {err:#}"),
+                        Tr::NativeRefreshPeerFailedErr,
+                        &[("err", &format!("{err:#}"))],
                     )));
                 }
             }
@@ -565,10 +554,10 @@ impl NativeApp {
                     ));
                 }
                 Err(err) => {
-                    let _ = tx.send(UiEvent::Error(pick_owned(
+                    let _ = tx.send(UiEvent::Error(trf(
                         lang,
-                        format!("取消失败：{err:#}"),
-                        format!("Could not cancel: {err:#}"),
+                        Tr::NativeCancelTransferNotCancelErr,
+                        &[("err", &format!("{err:#}"))],
                     )));
                 }
             }
@@ -589,10 +578,10 @@ impl NativeApp {
                 self.refresh();
             }
             Err(err) => self.toast(
-                pick_owned(
+                trf(
                     self.lang,
-                    format!("删除失败：{err:#}"),
-                    format!("Could not delete: {err:#}"),
+                    Tr::NativeDeleteHistoryNotDeleteErr,
+                    &[("err", &format!("{err:#}"))],
                 ),
                 true,
             ),
@@ -859,10 +848,10 @@ impl NativeApp {
                     .on_hover_text(tr(self.lang, Tr::NativeDrawSideAutomaticallyOnYour));
                     let online = self.snapshot.peers.iter().filter(|p| p.online).count();
                     ui.label(
-                        RichText::new(pick_owned(
+                        RichText::new(trf(
                             self.lang,
-                            format!("{online} 在线"),
-                            format!("{online} online"),
+                            Tr::NativeDrawSideOnline,
+                            &[("online", &online)],
                         ))
                         .size(12.0)
                         .color(if online > 0 { ACCENT } else { MUTED_2 }),
@@ -1037,10 +1026,10 @@ impl NativeApp {
                 ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
                     ui.add_space(4.0);
                     ui.label(
-                        RichText::new(pick_owned(
+                        RichText::new(trf(
                             self.lang,
-                            format!("配置：{}", self.state.paths.root.display()),
-                            format!("Config: {}", self.state.paths.root.display()),
+                            Tr::NativeDrawSideP1,
+                            &[("p1", &self.state.paths.root.display())],
                         ))
                         .size(12.0)
                         .color(MUTED_2),
@@ -1099,11 +1088,7 @@ impl NativeApp {
                         let lang = self.lang;
                         let text = target
                             .map(|peer| {
-                                pick_owned(
-                                    lang,
-                                    format!("发送到 {}", peer.alias),
-                                    format!("Send to {}", peer.alias),
-                                )
+                                trf(lang, Tr::NativeDrawSendCardToP1, &[("p1", &peer.alias)])
                             })
                             .unwrap_or_else(|| {
                                 tr(lang, Tr::NativeDrawSendCardDeviceSelected).to_string()
@@ -1244,18 +1229,10 @@ impl NativeApp {
                         ui.horizontal(|ui| {
                             let total: u64 = self.files.iter().map(|file| file.size).sum();
                             ui.label(
-                                RichText::new(pick_owned(
+                                RichText::new(trf(
                                     self.lang,
-                                    format!(
-                                        "已选择 {} 个文件 · {}",
-                                        self.files.len(),
-                                        human_bytes(total)
-                                    ),
-                                    format!(
-                                        "{} files selected · {}",
-                                        self.files.len(),
-                                        human_bytes(total)
-                                    ),
+                                    Tr::NativeDrawSendCardFilesSelectedP2,
+                                    &[("p1", &self.files.len()), ("p2", &human_bytes(total))],
                                 ))
                                 .size(12.0)
                                 .color(MUTED),
@@ -1353,18 +1330,13 @@ impl NativeApp {
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new(pick_owned(
+                            RichText::new(trf(
                                 self.lang,
-                                format!(
-                                    "{} 字 · {}",
-                                    self.text_body.chars().count(),
-                                    human_bytes(bytes)
-                                ),
-                                format!(
-                                    "{} chars · {}",
-                                    self.text_body.chars().count(),
-                                    human_bytes(bytes)
-                                ),
+                                Tr::NativeDrawSendCardCharsP2,
+                                &[
+                                    ("p1", &self.text_body.chars().count()),
+                                    ("p2", &human_bytes(bytes)),
+                                ],
                             ))
                             .size(12.0)
                             .color(if over {
@@ -1375,10 +1347,10 @@ impl NativeApp {
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(
-                                RichText::new(pick_owned(
+                                RichText::new(trf(
                                     self.lang,
-                                    format!("上限 {}", human_bytes(MAX_TEXT_BYTES)),
-                                    format!("Limit {}", human_bytes(MAX_TEXT_BYTES)),
+                                    Tr::NativeDrawSendCardP1,
+                                    &[("p1", &human_bytes(MAX_TEXT_BYTES))],
                                 ))
                                 .size(12.0)
                                 .color(if over {
@@ -1516,20 +1488,14 @@ impl NativeApp {
                                 .strong(),
                             );
                             ui.label(
-                                RichText::new(pick_owned(
+                                RichText::new(trf(
                                     self.lang,
-                                    format!(
-                                        "{} 个文件 · {} · {}",
-                                        transfer.files.len(),
-                                        human_bytes(transfer.total_size),
-                                        transfer.peer_address
-                                    ),
-                                    format!(
-                                        "{} files · {} · {}",
-                                        transfer.files.len(),
-                                        human_bytes(transfer.total_size),
-                                        transfer.peer_address
-                                    ),
+                                    Tr::NativeDrawActiveFilesP2P3,
+                                    &[
+                                        ("p1", &transfer.files.len()),
+                                        ("p2", &human_bytes(transfer.total_size)),
+                                        ("p3", &transfer.peer_address),
+                                    ],
                                 ))
                                 .size(12.0)
                                 .color(MUTED_2),
@@ -1564,32 +1530,23 @@ impl NativeApp {
                     ui.horizontal(|ui| {
                         if speed > 0.0 {
                             ui.label(
-                                RichText::new(pick_owned(
+                                RichText::new(trf(
                                     self.lang,
-                                    format!(
-                                        "{}  剩余 {}",
-                                        human_speed(speed),
-                                        format_duration(
-                                            self.lang,
-                                            (transfer
-                                                .total_size
-                                                .saturating_sub(transfer.transferred)
-                                                as f64)
-                                                / speed
-                                        )
-                                    ),
-                                    format!(
-                                        "{}  {} left",
-                                        human_speed(speed),
-                                        format_duration(
-                                            self.lang,
-                                            (transfer
-                                                .total_size
-                                                .saturating_sub(transfer.transferred)
-                                                as f64)
-                                                / speed
-                                        )
-                                    ),
+                                    Tr::NativeDrawActiveP2Left,
+                                    &[
+                                        ("p1", &human_speed(speed)),
+                                        (
+                                            "p2",
+                                            &format_duration(
+                                                self.lang,
+                                                (transfer
+                                                    .total_size
+                                                    .saturating_sub(transfer.transferred)
+                                                    as f64)
+                                                    / speed,
+                                            ),
+                                        ),
+                                    ],
                                 ))
                                 .size(12.0)
                                 .color(MUTED_2),
@@ -1667,10 +1624,10 @@ impl NativeApp {
                 TransferAction::Decline(id) => {
                     if let Err(err) = self.state.incoming_decline(&id) {
                         self.toast(
-                            pick_owned(
+                            trf(
                                 self.lang,
-                                format!("拒绝失败：{err:#}"),
-                                format!("Could not decline: {err:#}"),
+                                Tr::NativeDrawActiveNotDeclineErr,
+                                &[("err", &format!("{err:#}"))],
                             ),
                             true,
                         );
@@ -1726,18 +1683,10 @@ impl NativeApp {
                         );
                         ui.vertical(|ui| {
                             ui.label(
-                                RichText::new(pick_owned(
+                                RichText::new(trf(
                                     self.lang,
-                                    format!(
-                                        "{} · {} 个文件",
-                                        transfer.peer_alias,
-                                        transfer.files.len()
-                                    ),
-                                    format!(
-                                        "{} · {} files",
-                                        transfer.peer_alias,
-                                        transfer.files.len()
-                                    ),
+                                    Tr::NativeDrawHistoryP2Files,
+                                    &[("p1", &transfer.peer_alias), ("p2", &transfer.files.len())],
                                 ))
                                 .size(12.0),
                             );
@@ -1823,27 +1772,22 @@ impl NativeApp {
                 ui.set_width(500.0);
                 ui.label(RichText::new("INCOMING").size(12.0).color(ACCENT).strong());
                 ui.label(
-                    RichText::new(pick_owned(
+                    RichText::new(trf(
                         self.lang,
-                        format!("「{}」想发送文件", transfer.peer_alias),
-                        format!("{} wants to send files", transfer.peer_alias),
+                        Tr::NativeDrawIncomingWantsToSend,
+                        &[("p1", &transfer.peer_alias)],
                     ))
                     .size(23.0)
                     .strong(),
                 );
                 ui.label(
-                    RichText::new(pick_owned(
+                    RichText::new(trf(
                         self.lang,
-                        format!(
-                            "{} 个文件 · {}",
-                            transfer.files.len(),
-                            human_bytes(transfer.total_size)
-                        ),
-                        format!(
-                            "{} files · {}",
-                            transfer.files.len(),
-                            human_bytes(transfer.total_size)
-                        ),
+                        Tr::NativeDrawIncomingFilesP2,
+                        &[
+                            ("p1", &transfer.files.len()),
+                            ("p2", &human_bytes(transfer.total_size)),
+                        ],
                     ))
                     .size(12.0)
                     .color(MUTED),
@@ -1893,10 +1837,10 @@ impl NativeApp {
                                 }
                                 if transfer.files.len() > 40 {
                                     ui.label(
-                                        RichText::new(pick_owned(
+                                        RichText::new(trf(
                                             self.lang,
-                                            format!("另有 {} 个文件…", transfer.files.len() - 40),
-                                            format!("{} more files…", transfer.files.len() - 40),
+                                            Tr::NativeDrawIncomingMoreFiles,
+                                            &[("p1", &(transfer.files.len() - 40))],
                                         ))
                                         .size(12.0)
                                         .color(MUTED_2),
@@ -1964,10 +1908,10 @@ impl NativeApp {
                     self.refresh();
                 }
                 Err(err) => self.toast(
-                    pick_owned(
+                    trf(
                         self.lang,
-                        format!("接收失败：{err:#}"),
-                        format!("Could not receive: {err:#}"),
+                        Tr::NativeDrawIncomingNotReceiveErr,
+                        &[("err", &format!("{err:#}"))],
                     ),
                     true,
                 ),
@@ -1981,10 +1925,10 @@ impl NativeApp {
                     self.refresh();
                 }
                 Err(err) => self.toast(
-                    pick_owned(
+                    trf(
                         self.lang,
-                        format!("拒绝失败：{err:#}"),
-                        format!("Could not decline: {err:#}"),
+                        Tr::NativeDrawActiveNotDeclineErr,
+                        &[("err", &format!("{err:#}"))],
                     ),
                     true,
                 ),
@@ -2145,8 +2089,10 @@ impl NativeApp {
                         .color(MUTED),
                 );
                 ui.horizontal(|ui| {
-                    ui.selectable_value(&mut self.settings_lang, Lang::Zh, "中文");
-                    ui.selectable_value(&mut self.settings_lang, Lang::En, "English");
+                    for (code, name) in NATIVE_NAMES {
+                        let lang = Lang::from_code(code);
+                        ui.selectable_value(&mut self.settings_lang, lang, *name);
+                    }
                 });
                 if let Some(err) = &self.settings_error {
                     ui.label(RichText::new(err).size(12.0).color(DANGER));
@@ -2176,16 +2122,13 @@ impl NativeApp {
                         );
                         ui.add_space(4.0);
                         ui.label(
-                            RichText::new(pick_owned(
+                            RichText::new(trf(
                                 self.lang,
-                                format!(
-                                    "身份指纹  {}",
-                                    display_fingerprint(&self.snapshot.device.device.fingerprint)
-                                ),
-                                format!(
-                                    "Fingerprint  {}",
-                                    display_fingerprint(&self.snapshot.device.device.fingerprint)
-                                ),
+                                Tr::NativeDrawSettingsP1,
+                                &[(
+                                    "p1",
+                                    &display_fingerprint(&self.snapshot.device.device.fingerprint),
+                                )],
                             ))
                             .size(12.0)
                             .color(MUTED_2)
@@ -2193,20 +2136,20 @@ impl NativeApp {
                         )
                         .on_hover_text(tr(self.lang, Tr::NativeDrawSettingsFingerprintIsPinned));
                         ui.label(
-                            RichText::new(pick_owned(
+                            RichText::new(trf(
                                 self.lang,
-                                format!("设备 ID  {}", self.snapshot.device.device.id),
-                                format!("Device ID  {}", self.snapshot.device.device.id),
+                                Tr::NativeDrawSettingsIdP1,
+                                &[("p1", &self.snapshot.device.device.id)],
                             ))
                             .size(12.0)
                             .color(MUTED_2)
                             .monospace(),
                         );
                         ui.label(
-                            RichText::new(pick_owned(
+                            RichText::new(trf(
                                 self.lang,
-                                format!("配置目录  {}", self.state.paths.root.display()),
-                                format!("Config dir  {}", self.state.paths.root.display()),
+                                Tr::NativeDrawSettingsDirP1,
+                                &[("p1", &self.state.paths.root.display())],
                             ))
                             .size(12.0)
                             .color(MUTED_2),
@@ -2402,28 +2345,28 @@ async fn send_transfer_files(
 
     for (index, file) in files.iter().enumerate() {
         let metadata = tokio::fs::metadata(&file.path).await.with_context(|| {
-            pick_owned(
+            trf(
                 lang,
-                format!("无法读取 {}", file.path.display()),
-                format!("Could not read {}", file.path.display()),
+                Tr::NativeSendTransferFilesNotReadP1,
+                &[("p1", &file.path.display())],
             )
         })?;
         if metadata.len() != file.size {
             bail!(
                 "{}",
-                pick_owned(
+                trf(
                     lang,
-                    format!("文件在选择后被修改：{}", file.name),
-                    format!("The file changed after it was selected: {}", file.name),
+                    Tr::NativeSendTransferFilesFileChangedAfter,
+                    &[("p1", &file.name)]
                 )
             );
         }
         let upload = state.outgoing_begin_upload(&id, index, Some(file.size))?;
         let handle = tokio::fs::File::open(&file.path).await.with_context(|| {
-            pick_owned(
+            trf(
                 lang,
-                format!("无法打开 {}", file.path.display()),
-                format!("Could not open {}", file.path.display()),
+                Tr::NativeSendTransferFilesNotOpenP1,
+                &[("p1", &file.path.display())],
             )
         })?;
         let counter_state = Arc::clone(&state);
@@ -2616,18 +2559,18 @@ fn status_color(status: TransferStatus) -> Color32 {
 fn format_duration(lang: Lang, seconds: f64) -> String {
     let total = seconds.max(0.0).round() as u64;
     if total < 60 {
-        pick_owned(lang, format!("{total} 秒"), format!("{total}s"))
+        trf(lang, Tr::NativeFormatDurationS, &[("total", &total)])
     } else if total < 3600 {
-        pick_owned(
+        trf(
             lang,
-            format!("{} 分 {} 秒", total / 60, total % 60),
-            format!("{}m {}s", total / 60, total % 60),
+            Tr::NativeFormatDurationMP2S,
+            &[("p1", &(total / 60)), ("p2", &(total % 60))],
         )
     } else {
-        pick_owned(
+        trf(
             lang,
-            format!("{} 小时 {} 分", total / 3600, (total % 3600) / 60),
-            format!("{}h {}m", total / 3600, (total % 3600) / 60),
+            Tr::NativeFormatDurationHP2M,
+            &[("p1", &(total / 3600)), ("p2", &((total % 3600) / 60))],
         )
     }
 }
