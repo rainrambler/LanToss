@@ -53,7 +53,7 @@ jobs:
         shell: pwsh
         run: .\scripts\build-windows.ps1 -Zip
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: |
@@ -128,7 +128,7 @@ jobs:
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk dist/LanToss-android.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: dist/LanToss-android.apk
@@ -155,7 +155,7 @@ jobs:
       - name: Package bundle
         run: ditto -c -k --keepParent dist/LanToss.app dist/LanToss-macos.zip
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos
           path: dist/LanToss-macos.zip
