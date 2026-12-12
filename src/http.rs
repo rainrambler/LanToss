@@ -37,6 +37,7 @@ type Resp = Response<BoxBody<Bytes, Infallible>>;
 
 const INDEX_HTML: &str = include_str!("web/index.html");
 const APP_JS: &str = include_str!("web/app.js");
+const I18N_JS: &str = include_str!(concat!(env!("OUT_DIR"), "/i18n/i18n.js"));
 const STYLE_CSS: &str = include_str!("web/style.css");
 const FAVICON: &str = include_str!("web/favicon.svg");
 
@@ -451,6 +452,9 @@ async fn handle_local(req: Request<Incoming>, state: Arc<AppState>) -> Resp {
             }
             "/assets/app.js" => {
                 return asset_response("application/javascript; charset=utf-8", APP_JS);
+            }
+            "/assets/i18n.js" => {
+                return asset_response("application/javascript; charset=utf-8", I18N_JS);
             }
             "/assets/style.css" => return asset_response("text/css; charset=utf-8", STYLE_CSS),
             "/favicon.svg" => return asset_response("image/svg+xml", FAVICON),

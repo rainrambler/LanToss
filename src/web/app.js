@@ -57,342 +57,20 @@ function textByteLength(text) {
 }
 
 const LANG_KEY = "lantoss:lang";
-const LANGUAGES = ["zh", "en"];
+const I18N = window.I18N;
+const LANGUAGES = I18N.languages;
+const NATIVE_NAMES = I18N.nativeNames;
+/** BCP-47 locale tags for date and number formatting. */
+const LOCALE_TAG = { en: "en-US", es: "es-ES", de: "de-DE", fr: "fr-FR", it: "it-IT", zh: "zh-CN" };
 
-const MESSAGES = {
-  zh: {
-    "app.title": "LanToss · 局域网快传",
-    "app.description": "LanToss - 快速、安全、无需配置的局域网文件传输",
-    "lang.switch": "切换语言",
-    "brand.home": "LanToss 首页",
-    "brand.tagline": "局域网快传",
-    "brand.starting": "正在启动…",
-    "device.fingerprintTitle": "查看设备指纹（ML-DSA-65 后量子身份）",
-    "hero.title": "不走云端的<br><em>局域网快传</em>",
-    "hero.desc": "同一 Wi-Fi 下自动发现设备，点对点加密直达。文件不经过任何服务器，速度只取决于你的局域网。",
-    "hero.stat1Title": "后量子",
-    "hero.stat1Desc": "TLS 1.3 加密",
-    "hero.stat1TitleAttr": "后量子密码：X25519MLKEM768 密钥交换 + ML-DSA-65 身份签名",
-    "hero.stat2Title": "零配置",
-    "hero.stat2Desc": "组播自动发现",
-    "hero.stat3Title": "无限制",
-    "hero.stat3Desc": "大小与数量",
-    "send.tabsAria": "发送类型",
-    "send.tabFiles": "文件",
-    "send.tabText": "文本",
-    "send.filesTitle": "发送文件",
-    "send.textTitle": "发送文本",
-    "send.noTarget": "未选择设备",
-    "send.target": "发送到 {alias}",
-    "send.selectPeerHint": "点击设备以选择接收方",
-    "send.send": "发送",
-    "send.sending": "发送中…",
-    "send.preparing": "准备中…",
-    "drop.aria": "拖入文件或文件夹，或点击选择",
-    "drop.titleMouse": "拖入文件或文件夹",
-    "drop.titleTouch": "选择要发送的文件",
-    "drop.hintMouse": "或从下面选择，支持整个目录",
-    "drop.chooseFiles": "选择文件",
-    "drop.chooseFolder": "选择文件夹",
-    "files.none": "已选择 0 个文件",
-    "files.summary": "已选择 {count} 个文件 · {size}",
-    "files.clear": "清空",
-    "files.remove": "移除 {name}",
-    "message.placeholder": "附一句话（可选）",
-    "text.placeholder": "粘贴或输入要发送的文本…",
-    "text.limit": "上限 128 KB，接收方会存成 .txt",
-    "text.counter": "{count} 字 · {size}",
-    "text.fileName": "文本-{stamp}.txt",
-    "nearby.title": "附近设备",
-    "nearby.add": "手动添加",
-    "nearby.emptyTitle": "正在搜索附近设备",
-    "nearby.emptyDesc": "确保对方也打开了 LanToss，并连接同一个局域网。",
-    "nearby.refresh": "刷新列表",
-    "peer.fingerprintTitle": "指纹 {fingerprint}",
-    "peer.online": "在线",
-    "peer.offline": "离线",
-    "peer.trusted": "已信任",
-    "peer.refreshTitle": "刷新状态",
-    "peer.removeTitle": "移除设备并清除信任",
-    "transfers.title": "传输任务",
-    "transfers.idle": "空闲",
-    "transfers.active": "{count} 个进行中",
-    "transfers.emptyTitle": "暂无进行中的传输",
-    "transfers.emptyDesc": "选择文件和设备后，传输会出现在这里。",
-    "history.title": "最近记录",
-    "history.localOnly": "只保存在本机",
-    "history.emptyTitle": "还没有传输记录",
-    "history.textMessage": "文本消息",
-    "history.files": "{count} 个文件",
-    "history.viewText": "查看文本",
-    "history.openFolder": "打开文件夹",
-    "history.delete": "删除记录",
-    "history.received": "接收",
-    "history.sent": "发送",
-    "transfer.accept": "接收",
-    "transfer.decline": "拒绝",
-    "transfer.cancel": "取消",
-    "transfer.viewText": "查看文本",
-    "transfer.openFolder": "打开文件夹",
-    "transfer.from": "来自",
-    "transfer.to": "发送给",
-    "transfer.textMessage": "文本消息",
-    "transfer.files": "{count} 个文件",
-    "transfer.eta": "{speed}/s · 剩余 {time}",
-    "incoming.verbText": "想发送一段文本",
-    "incoming.verbFiles": "想发送文件",
-    "incoming.summaryText": "文本消息 · {size}",
-    "incoming.summaryFiles": "{count} 个文件 · {size}",
-    "incoming.lanDevice": "局域网设备",
-    "incoming.acceptText": "接收文本",
-    "incoming.acceptFiles": "接收文件",
-    "incoming.textTitle": "文本消息",
-    "incoming.textHint": "接收后可查看全文并复制，同时会存成 {name}",
-    "incoming.more": "另有 {count} 个文件…",
-    "incoming.wantsText": "「{alias}」想发送一段文本",
-    "incoming.wantsFiles": "「{alias}」想发送 {count} 个文件",
-    "incoming.dismiss": "稍后处理",
-    "incoming.trust": "信任此设备，之后自动接收",
-    "incoming.fingerprint": "设备指纹",
-    "incoming.decline": "拒绝",
-    "incoming.accept": "接收文件",
-    "addPeer.title": "手动添加设备",
-    "addPeer.desc": "如果自动发现被防火墙拦截，可以直接输入对方界面顶部显示的地址。",
-    "addPeer.address": "设备地址",
-    "addPeer.addressPlaceholder": "192.168.1.23 或 192.168.1.23:53317",
-    "addPeer.submit": "连接并添加",
-    "addPeer.connecting": "正在连接…",
-    "settings.title": "设置",
-    "settings.alias": "本机名称",
-    "settings.downloadDir": "接收文件保存到",
-    "settings.autoAccept": "自动接收受信任设备",
-    "settings.autoAcceptHint": "仅对已信任的证书指纹生效",
-    "settings.openFolder": "接收完成后打开文件夹",
-    "settings.openFolderHint": "仅在接收端生效",
-    "settings.save": "保存设置",
-    "settings.address": "本机地址",
-    "settings.deviceId": "设备 ID",
-    "settings.fingerprint": "身份指纹",
-    "settings.copy": "复制",
-    "settings.fingerprintNote": "双方首次连接会固定此指纹；指纹变化时将拒绝连接。",
-    "settings.pqBadge": "后量子",
-    "settings.pqTitle": "传输已启用后量子加密",
-    "settings.pqDesc": "TLS 1.3 · X25519MLKEM768 · ML-DSA-65",
-    "textModal.title": "文本消息",
-    "textModal.copy": "复制文本",
-    "common.close": "关闭",
-    "common.peer": "对方",
-    "common.copyFailed": "复制失败，请手动选择复制",
-    "toast.serviceError": "无法读取本地服务：{message}",
-    "toast.requestFailed": "请求失败（HTTP {status}）",
-    "toast.discoveryOn": "设备发现已开启",
-    "toast.discoveryOff": "设备发现已关闭",
-    "toast.acceptedTrusted": "已接受；该设备已信任，之后将自动接收",
-    "toast.accepted": "已接受，正在接收文件",
-    "toast.declined": "已拒绝本次传输",
-    "toast.cancelled": "已取消传输",
-    "toast.initiated": "已向 {alias} 发起传输，等待对方确认",
-    "toast.textInitiated": "已向 {alias} 发送文本，等待对方确认",
-    "toast.sentFiles": "已发送 {count} 个文件到 {alias}",
-    "toast.sentText": "文本已发送",
-    "toast.textTooLarge": "文本超过 {size}，请改用文件发送",
-    "toast.waitTimeout": "等待对方确认超时",
-    "toast.peerEnded": "对方{status}了传输",
-    "toast.transferCancelled": "传输已被取消",
-    "toast.maxFiles": "一次最多选择 4096 个文件",
-    "toast.dropReadFailed": "读取拖入内容失败：{message}",
-    "toast.peerRefreshed": "设备状态已刷新",
-    "toast.removeConfirm": "从列表中移除「{alias}」？",
-    "toast.peerRemoved": "设备已移除",
-    "toast.settingsSaved": "设置已保存",
-    "toast.addedPeer": "已添加「{alias}」",
-    "toast.fingerprintCopied": "设备指纹已复制",
-    "toast.textCopied": "文本已复制",
-    "toast.refreshing": "正在刷新设备列表…",
-    "toast.textUnavailable": "文本内容已不可用",
-    "toast.recordDeleted": "记录已删除",
-    "confirm.cancelIncoming": "拒绝并取消接收？",
-    "confirm.cancelOutgoing": "取消发送？",
-    "status.pending": "等待确认",
-    "status.accepted": "已接受",
-    "status.transferring": "传输中",
-    "status.completed": "已完成",
-    "status.declined": "已拒绝",
-    "status.cancelled": "已取消",
-    "status.failed": "失败",
-    "footer.powered": "· Rust 驱动",
-    "footer.private": "文件仅在你与对方之间传输",
-    "duration.seconds": "{count} 秒",
-    "duration.minutes": "{minutes} 分 {seconds} 秒",
-    "duration.hours": "{hours} 小时 {minutes} 分",
-  },
-  en: {
-    "app.title": "LanToss · LAN Transfer",
-    "app.description": "LanToss - fast, secure, zero-config LAN file transfer",
-    "lang.switch": "Switch language",
-    "brand.home": "LanToss home",
-    "brand.tagline": "LAN Transfer",
-    "brand.starting": "Starting…",
-    "device.fingerprintTitle": "View device fingerprint (ML-DSA-65 post-quantum identity)",
-    "hero.title": "Direct transfers,<br><em>never through the cloud</em>",
-    "hero.desc": "Devices on the same Wi-Fi find each other automatically and transfer over an encrypted peer-to-peer link. No server in the middle — speed is limited only by your local network.",
-    "hero.stat1Title": "Post-quantum",
-    "hero.stat1Desc": "TLS 1.3 encrypted",
-    "hero.stat1TitleAttr": "Post-quantum crypto: X25519MLKEM768 key exchange + ML-DSA-65 identity signatures",
-    "hero.stat2Title": "Zero config",
-    "hero.stat2Desc": "Multicast discovery",
-    "hero.stat3Title": "No limits",
-    "hero.stat3Desc": "Size or count",
-    "send.tabsAria": "Transfer type",
-    "send.tabFiles": "Files",
-    "send.tabText": "Text",
-    "send.filesTitle": "Send files",
-    "send.textTitle": "Send text",
-    "send.noTarget": "No device selected",
-    "send.target": "Send to {alias}",
-    "send.selectPeerHint": "Select a device as the receiver",
-    "send.send": "Send",
-    "send.sending": "Sending…",
-    "send.preparing": "Preparing…",
-    "drop.aria": "Drag files or folders here, or click to choose",
-    "drop.titleMouse": "Drop files or folders",
-    "drop.titleTouch": "Choose files to send",
-    "drop.hintMouse": "Or pick below — whole folders are supported",
-    "drop.chooseFiles": "Choose files",
-    "drop.chooseFolder": "Choose folder",
-    "files.none": "No files selected",
-    "files.summary": "{count} files selected · {size}",
-    "files.clear": "Clear",
-    "files.remove": "Remove {name}",
-    "message.placeholder": "Add a message (optional)",
-    "text.placeholder": "Paste or type the text to send…",
-    "text.limit": "Up to 128 KB; the receiver saves it as .txt",
-    "text.counter": "{count} chars · {size}",
-    "text.fileName": "Text-{stamp}.txt",
-    "nearby.title": "Nearby devices",
-    "nearby.add": "Add manually",
-    "nearby.emptyTitle": "Searching for nearby devices",
-    "nearby.emptyDesc": "Make sure the other device is running LanToss on the same network.",
-    "nearby.refresh": "Refresh",
-    "peer.fingerprintTitle": "Fingerprint {fingerprint}",
-    "peer.online": "Online",
-    "peer.offline": "Offline",
-    "peer.trusted": "Trusted",
-    "peer.refreshTitle": "Refresh status",
-    "peer.removeTitle": "Remove device and trust",
-    "transfers.title": "Transfers",
-    "transfers.idle": "Idle",
-    "transfers.active": "{count} in progress",
-    "transfers.emptyTitle": "No transfers in progress",
-    "transfers.emptyDesc": "Pick files and a device; transfers will appear here.",
-    "history.title": "Recent",
-    "history.localOnly": "Stored on this device only",
-    "history.emptyTitle": "No transfer history yet",
-    "history.textMessage": "Text message",
-    "history.files": "{count} files",
-    "history.viewText": "View text",
-    "history.openFolder": "Open folder",
-    "history.delete": "Delete record",
-    "history.received": "Received",
-    "history.sent": "Sent",
-    "transfer.accept": "Receive",
-    "transfer.decline": "Decline",
-    "transfer.cancel": "Cancel",
-    "transfer.viewText": "View text",
-    "transfer.openFolder": "Open folder",
-    "transfer.from": "From",
-    "transfer.to": "To",
-    "transfer.textMessage": "Text message",
-    "transfer.files": "{count} files",
-    "transfer.eta": "{speed}/s · {time} left",
-    "incoming.verbText": "wants to send text",
-    "incoming.verbFiles": "wants to send files",
-    "incoming.summaryText": "Text message · {size}",
-    "incoming.summaryFiles": "{count} files · {size}",
-    "incoming.lanDevice": "LAN device",
-    "incoming.acceptText": "Receive text",
-    "incoming.acceptFiles": "Receive files",
-    "incoming.textTitle": "Text message",
-    "incoming.textHint": "You can read and copy it after accepting; it is also saved as {name}",
-    "incoming.more": "{count} more files…",
-    "incoming.wantsText": "{alias} wants to send text",
-    "incoming.wantsFiles": "{alias} wants to send {count} files",
-    "incoming.dismiss": "Decide later",
-    "incoming.trust": "Trust this device and auto-accept from now on",
-    "incoming.fingerprint": "Device fingerprint",
-    "incoming.decline": "Decline",
-    "incoming.accept": "Receive files",
-    "addPeer.title": "Add device manually",
-    "addPeer.desc": "If multicast discovery is blocked by a firewall, enter the address shown at the top of the other device's UI.",
-    "addPeer.address": "Device address",
-    "addPeer.addressPlaceholder": "192.168.1.23 or 192.168.1.23:53317",
-    "addPeer.submit": "Connect and add",
-    "addPeer.connecting": "Connecting…",
-    "settings.title": "Settings",
-    "settings.alias": "Device name",
-    "settings.downloadDir": "Save received files to",
-    "settings.autoAccept": "Auto-accept trusted devices",
-    "settings.autoAcceptHint": "Only applies to pinned certificate fingerprints",
-    "settings.openFolder": "Open the folder when a transfer completes",
-    "settings.openFolderHint": "Receiver side only",
-    "settings.save": "Save settings",
-    "settings.address": "Local address",
-    "settings.deviceId": "Device ID",
-    "settings.fingerprint": "Identity fingerprint",
-    "settings.copy": "Copy",
-    "settings.fingerprintNote": "The fingerprint is pinned on first contact; a changed fingerprint is rejected.",
-    "settings.pqBadge": "Post-quantum",
-    "settings.pqTitle": "Post-quantum transport enabled",
-    "settings.pqDesc": "TLS 1.3 · X25519MLKEM768 · ML-DSA-65",
-    "textModal.title": "Text message",
-    "textModal.copy": "Copy text",
-    "common.close": "Close",
-    "common.peer": "the other device",
-    "common.copyFailed": "Copy failed — select and copy manually",
-    "toast.serviceError": "Cannot reach the local service: {message}",
-    "toast.requestFailed": "Request failed (HTTP {status})",
-    "toast.discoveryOn": "Device discovery on",
-    "toast.discoveryOff": "Device discovery off",
-    "toast.acceptedTrusted": "Accepted; this device is now trusted and will be auto-accepted",
-    "toast.accepted": "Accepted — receiving files",
-    "toast.declined": "Transfer declined",
-    "toast.cancelled": "Transfer cancelled",
-    "toast.initiated": "Transfer to {alias} started; waiting for confirmation",
-    "toast.textInitiated": "Text sent to {alias}; waiting for confirmation",
-    "toast.sentFiles": "Sent {count} files to {alias}",
-    "toast.sentText": "Text sent",
-    "toast.textTooLarge": "Text exceeds {size}; send it as a file instead",
-    "toast.waitTimeout": "Timed out waiting for the other device",
-    "toast.peerEnded": "The other device ended the transfer ({status})",
-    "toast.transferCancelled": "The transfer was cancelled",
-    "toast.maxFiles": "You can select at most 4096 files at once",
-    "toast.dropReadFailed": "Could not read the dropped content: {message}",
-    "toast.peerRefreshed": "Device status refreshed",
-    "toast.removeConfirm": "Remove \"{alias}\" from the list?",
-    "toast.peerRemoved": "Device removed",
-    "toast.settingsSaved": "Settings saved",
-    "toast.addedPeer": "Added \"{alias}\"",
-    "toast.fingerprintCopied": "Device fingerprint copied",
-    "toast.textCopied": "Text copied",
-    "toast.refreshing": "Refreshing device list…",
-    "toast.textUnavailable": "The text is no longer available",
-    "toast.recordDeleted": "Record deleted",
-    "confirm.cancelIncoming": "Decline and cancel receiving?",
-    "confirm.cancelOutgoing": "Cancel sending?",
-    "status.pending": "Waiting for confirmation",
-    "status.accepted": "Accepted",
-    "status.transferring": "Transferring",
-    "status.completed": "Completed",
-    "status.declined": "Declined",
-    "status.cancelled": "Cancelled",
-    "status.failed": "Failed",
-    "footer.powered": "· Powered by Rust",
-    "footer.private": "Files travel only between you and the receiver",
-    "duration.seconds": "{count}s",
-    "duration.minutes": "{minutes}m {seconds}s",
-    "duration.hours": "{hours}h {minutes}m",
-  },
-};
+// The picker lists each language in its own words (untranslatable constants).
+for (const [code, name] of Object.entries(NATIVE_NAMES)) {
+  if (!LANGUAGES.includes(code)) continue;
+  const option = document.createElement("option");
+  option.value = code;
+  option.textContent = name;
+  $("langSelect").append(option);
+}
 
 function detectLanguage() {
   try {
@@ -402,20 +80,48 @@ function detectLanguage() {
     /* storage disabled: fall back to the browser language */
   }
   const tags = navigator.languages?.length ? navigator.languages : [navigator.language || ""];
-  return tags.some((tag) => /^zh/i.test(tag)) ? "zh" : "en";
+  for (const tag of tags) {
+    const base = (tag || "").split("-")[0].toLowerCase();
+    if (LANGUAGES.includes(base)) return base;
+  }
+  return I18N.base;
 }
 
 let lang = detectLanguage();
 
-/** Looks up a UI string, replacing `{name}` placeholders from `vars`. */
+/** Replaces `{name}` placeholders from `vars`; unknown names stay visible. */
+function interpolate(text, vars) {
+  if (!vars) return text;
+  return text.replace(/\{(\w+)\}/g, (match, name) =>
+    Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match);
+}
+
+/** Looks up a UI string, falling back to the base language, then the key. */
 function t(key, vars) {
-  const table = MESSAGES[lang] || MESSAGES.zh;
-  let text = table[key] ?? MESSAGES.zh[key] ?? key;
-  if (vars) {
-    text = text.replace(/\{(\w+)\}/g, (match, name) =>
-      Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match);
+  let text = I18N.tables[lang]?.[key];
+  text ??= I18N.tables[I18N.base]?.[key];
+  return text == null ? key : interpolate(text, vars);
+}
+
+/** Plural-aware lookup: `key` maps to a `{one,many,other}` table and `count`
+ * picks the CLDR category for the active language. */
+function tPlural(key, count, vars) {
+  const category = (I18N.plural[lang] || I18N.plural[I18N.base])(count);
+  const entry = I18N.tables[lang]?.[key] ?? I18N.tables[I18N.base]?.[key];
+  const text = entry && typeof entry === "object" ? (entry[category] ?? entry.other) : entry;
+  return text == null ? key : interpolate(text, { count, ...vars });
+}
+
+/** Persists the language choice for this browser and re-renders. */
+function setLang(code) {
+  if (!LANGUAGES.includes(code) || code === lang) return;
+  lang = code;
+  try {
+    localStorage.setItem(LANG_KEY, code);
+  } catch {
+    /* storage disabled: the choice lasts for this page only */
   }
-  return text;
+  applyLanguage();
 }
 
 document.addEventListener("DOMContentLoaded", init);
@@ -434,7 +140,7 @@ async function init() {
   try {
     await refresh();
   } catch (err) {
-    toast(t("toast.serviceError", { message: err.message }), "error");
+    toast(t("web.toast.serviceError", { message: err.message }), "error");
   }
   connectEvents();
   setInterval(tick, 1000);
@@ -472,22 +178,19 @@ async function api(path, options = {}) {
     try { data = JSON.parse(text); } catch { data = null; }
   }
   if (!response.ok) {
-    throw new Error(data?.error || t("toast.requestFailed", { status: response.status }));
+    throw new Error(data?.error || t("web.toast.requestFailed", { status: response.status }));
   }
   return data;
 }
 
 /** Applies translation attributes and refreshes any rendered content. */
 function applyLanguage() {
-  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  document.title = t("app.title");
-  $("pageTitle").textContent = t("app.title");
-  $("metaDescription")?.setAttribute("content", t("app.description"));
+  document.documentElement.lang = LOCALE_TAG[lang] || "en";
+  document.title = t("web.app.title");
+  $("pageTitle").textContent = t("web.app.title");
+  $("metaDescription")?.setAttribute("content", t("web.app.description"));
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset.i18n);
-  });
-  document.querySelectorAll("[data-i18n-html]").forEach((el) => {
-    el.innerHTML = t(el.dataset.i18nHtml);
   });
   document.querySelectorAll("[data-i18n-title]").forEach((el) => {
     el.title = t(el.dataset.i18nTitle);
@@ -501,10 +204,11 @@ function applyLanguage() {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
     el.placeholder = t(el.dataset.i18nPlaceholder);
   });
-  $("langLabel").textContent = lang === "zh" ? "EN" : "中文";
-  $("langBtn").title = t("lang.switch");
-  $("langBtn").setAttribute("aria-label", t("lang.switch"));
-  $("sendTitle").textContent = sendMode === "text" ? t("send.textTitle") : t("send.filesTitle");
+  const langSelect = $("langSelect");
+  langSelect.value = lang;
+  langSelect.title = t("web.lang.switch");
+  langSelect.setAttribute("aria-label", t("web.lang.switch"));
+  $("sendTitle").textContent = sendMode === "text" ? t("web.send.textTitle") : t("web.send.filesTitle");
   if (state) {
     render();
     if (incomingModalId) openIncoming(incomingModalId);
@@ -564,7 +268,7 @@ function renderHeader() {
   $("fingerprintShort").title = device.fingerprintDisplay;
   $("versionLabel").textContent = `v${state.version}`;
   const discovery = $("discoveryLabel");
-  discovery.textContent = state.settings.discovery ? t("toast.discoveryOn") : t("toast.discoveryOff");
+  discovery.textContent = state.settings.discovery ? t("web.toast.discoveryOn") : t("web.toast.discoveryOff");
   discovery.classList.toggle("off", !state.settings.discovery);
 }
 
@@ -583,18 +287,18 @@ function renderPeers() {
     return `
       <div class="peer-card ${selected ? "selected" : ""} ${peer.online ? "" : "offline"}"
            role="button" tabindex="0" data-peer-id="${esc(peer.id)}"
-           title="${esc(t("peer.fingerprintTitle", { fingerprint: peer.fingerprintDisplay }))}">
+           title="${esc(t("web.peer.fingerprintTitle", { fingerprint: peer.fingerprintDisplay }))}">
         <span class="device-avatar ${avatarClass}">${esc(initial(peer.alias))}</span>
         <span class="peer-copy">
           <strong>${esc(peer.alias)}</strong>
           <small>${esc(peer.address)}</small>
         </span>
         <span class="peer-meta">
-          <span class="peer-status ${peer.online ? "online" : ""}"><i></i>${peer.online ? t("peer.online") : t("peer.offline")}</span>
-          ${peer.trusted ? `<span class="trusted-mark">${t("peer.trusted")}</span>` : ""}
+          <span class="peer-status ${peer.online ? "online" : ""}"><i></i>${peer.online ? t("web.peer.online") : t("web.peer.offline")}</span>
+          ${peer.trusted ? `<span class="trusted-mark">${t("web.peer.trusted")}</span>` : ""}
           <span class="peer-menu">
-            <button type="button" data-peer-action="refresh" data-peer-id="${esc(peer.id)}" title="${t("peer.refreshTitle")}">↻</button>
-            <button type="button" data-peer-action="remove" data-peer-id="${esc(peer.id)}" title="${t("peer.removeTitle")}">×</button>
+            <button type="button" data-peer-action="refresh" data-peer-id="${esc(peer.id)}" title="${t("web.peer.refreshTitle")}">↻</button>
+            <button type="button" data-peer-action="remove" data-peer-id="${esc(peer.id)}" title="${t("web.peer.removeTitle")}">×</button>
           </span>
         </span>
       </div>`;
@@ -602,14 +306,14 @@ function renderPeers() {
 
   const selected = peers.find((p) => p.id === selectedPeerId);
   const badge = $("sendTargetBadge");
-  badge.textContent = selected ? t("send.target", { alias: selected.alias }) : t("send.noTarget");
+  badge.textContent = selected ? t("web.send.target", { alias: selected.alias }) : t("web.send.noTarget");
   badge.classList.toggle("ready", Boolean(selected));
 
   const target = $("selectedPeer");
   if (selected) {
     target.innerHTML = `<span class="selected-peer-name"><i></i>${esc(selected.alias)} <small>${esc(selected.address)}</small></span>`;
   } else {
-    target.innerHTML = `<span class="selected-peer-empty">${t("send.selectPeerHint")}</span>`;
+    target.innerHTML = `<span class="selected-peer-empty">${t("web.send.selectPeerHint")}</span>`;
   }
 }
 
@@ -622,15 +326,15 @@ function renderSendState() {
   const button = $("sendBtn");
   button.disabled = !canSend;
   button.querySelector("span").textContent = busy
-    ? t("send.sending")
-    : (sendMode === "text" ? t("send.textTitle") : t("send.send"));
+    ? t("web.send.sending")
+    : (sendMode === "text" ? t("web.send.textTitle") : t("web.send.send"));
 }
 
 function renderTextCounter() {
   const text = $("textInput").value;
   const bytes = textByteLength(text);
   const counter = $("textCounter");
-  counter.textContent = t("text.counter", { count: text.length, size: formatBytes(bytes) });
+  counter.textContent = tPlural("web.text.counter", text.length, { size: formatBytes(bytes) });
   counter.classList.toggle("over-limit", bytes > MAX_TEXT_BYTES);
   $("textInput").classList.toggle("over-limit", bytes > MAX_TEXT_BYTES);
 }
@@ -644,7 +348,7 @@ function setSendMode(mode) {
   $("modeTextBtn").classList.toggle("is-active", isText);
   $("modeFilesBtn").setAttribute("aria-selected", String(!isText));
   $("modeTextBtn").setAttribute("aria-selected", String(isText));
-  $("sendTitle").textContent = isText ? t("send.textTitle") : t("send.filesTitle");
+  $("sendTitle").textContent = isText ? t("web.send.textTitle") : t("web.send.filesTitle");
   if (isText) setTimeout(() => $("textInput").focus(), 20);
   renderTextCounter();
   renderSendState();
@@ -654,11 +358,10 @@ function renderFiles() {
   const hasFiles = selectedFiles.length > 0;
   $("selection").hidden = !hasFiles;
   $("fileSummary").textContent = hasFiles
-    ? t("files.summary", {
-      count: selectedFiles.length,
+    ? tPlural("web.files.summary", selectedFiles.length, {
       size: formatBytes(selectedFiles.reduce((sum, f) => sum + f.file.size, 0)),
     })
-    : t("files.none");
+    : t("web.files.none");
   if (!hasFiles) {
     $("fileList").innerHTML = "";
     return;
@@ -675,7 +378,7 @@ function renderFiles() {
           ${extra ? `<small>${esc(extra)}</small>` : ""}
         </span>
         <span class="file-size">${formatBytes(file.size)}</span>
-        <button class="file-remove" type="button" data-file-remove="${index}" aria-label="${esc(t("files.remove", { name: file.name }))}">×</button>
+        <button class="file-remove" type="button" data-file-remove="${index}" aria-label="${esc(t("web.files.remove", { name: file.name }))}">×</button>
       </li>`;
   }).join("");
 }
@@ -684,8 +387,8 @@ function renderTransfers() {
   const transfers = (state.transfers || []).filter((t) => isActive(t.status));
   $("activeEmpty").hidden = transfers.length > 0;
   $("transferNote").textContent = transfers.length
-    ? t("transfers.active", { count: transfers.length })
-    : t("transfers.idle");
+    ? tPlural("web.transfers.active", transfers.length)
+    : t("web.transfers.idle");
   const list = $("activeList");
   list.innerHTML = transfers.map(transferCard).join("");
 
@@ -708,18 +411,18 @@ function transferCard(transfer) {
 
   let actions = "";
   if (incoming && pending) {
-    actions = `<button class="pill-button accept" data-transfer-action="review" data-id="${esc(transfer.id)}">${t("transfer.accept")}</button>
-               <button class="pill-button danger" data-transfer-action="decline" data-id="${esc(transfer.id)}">${t("transfer.decline")}</button>`;
+    actions = `<button class="pill-button accept" data-transfer-action="review" data-id="${esc(transfer.id)}">${t("web.transfer.accept")}</button>
+               <button class="pill-button danger" data-transfer-action="decline" data-id="${esc(transfer.id)}">${t("web.transfer.decline")}</button>`;
   } else if (canCancel) {
-    actions = `<button class="pill-button danger" data-transfer-action="cancel" data-id="${esc(transfer.id)}">${t("transfer.cancel")}</button>`;
+    actions = `<button class="pill-button danger" data-transfer-action="cancel" data-id="${esc(transfer.id)}">${t("web.transfer.cancel")}</button>`;
   }
   if (text && transfer.status === "completed") {
-    actions = `<button class="pill-button" data-transfer-action="text" data-id="${esc(transfer.id)}">${t("transfer.viewText")}</button>`;
+    actions = `<button class="pill-button" data-transfer-action="text" data-id="${esc(transfer.id)}">${t("web.transfer.viewText")}</button>`;
     if (incoming && transfer.saveDir) {
-      actions += `<button class="pill-button" data-transfer-action="open" data-id="${esc(transfer.id)}">${t("transfer.openFolder")}</button>`;
+      actions += `<button class="pill-button" data-transfer-action="open" data-id="${esc(transfer.id)}">${t("web.transfer.openFolder")}</button>`;
     }
   } else if (incoming && transfer.status === "completed" && transfer.saveDir) {
-    actions = `<button class="pill-button" data-transfer-action="open" data-id="${esc(transfer.id)}">${t("transfer.openFolder")}</button>`;
+    actions = `<button class="pill-button" data-transfer-action="open" data-id="${esc(transfer.id)}">${t("web.transfer.openFolder")}</button>`;
   }
 
   return `
@@ -727,11 +430,11 @@ function transferCard(transfer) {
       <div class="transfer-direction" aria-hidden="true">${text ? "¶" : (incoming ? "↓" : "↑")}</div>
       <div class="transfer-main">
         <div class="transfer-title">
-          <strong>${incoming ? t("transfer.from") : t("transfer.to")} ${esc(transfer.peerAlias)}</strong>
+          <strong>${incoming ? t("web.transfer.from") : t("web.transfer.to")} ${esc(transfer.peerAlias)}</strong>
           <span class="status-text ${transfer.status}">${statusLabel(transfer.status)}</span>
         </div>
         <div class="transfer-sub">
-          <span>${text ? t("transfer.textMessage") : t("transfer.files", { count: transfer.files.length })}</span>
+          <span>${text ? t("web.transfer.textMessage") : tPlural("web.transfer.files", transfer.files.length)}</span>
           <span class="dot-sep">·</span>
           <span>${formatBytes(transfer.totalSize)}</span>
           ${!text && current ? `<span class="dot-sep">·</span><span>${esc(current.name)}</span>` : ""}
@@ -743,7 +446,7 @@ function transferCard(transfer) {
         <div class="progress-meta">
           <span>${percent}% · ${formatBytes(transfer.transferred)} / ${formatBytes(transfer.totalSize)}</span>
           <span>${speed > 0
-            ? t("transfer.eta", { speed: formatBytes(speed), time: formatDuration(eta) })
+            ? t("web.transfer.eta", { speed: formatBytes(speed), time: formatDuration(eta) })
             : statusLabel(transfer.status)}</span>
         </div>
       </div>
@@ -763,16 +466,16 @@ function renderHistory() {
     const canPreview = text && transfer.status === "completed";
     const canOpen = incoming && transfer.status === "completed" && transfer.saveDir;
     const action = canPreview
-      ? `<button class="history-action" type="button" title="${t("history.viewText")}"
+      ? `<button class="history-action" type="button" title="${t("web.history.viewText")}"
                  data-history-action="text" data-id="${esc(transfer.id)}">≡</button>`
-      : `<button class="history-action" type="button" title="${canOpen ? t("history.openFolder") : t("history.delete")}"
+      : `<button class="history-action" type="button" title="${canOpen ? t("web.history.openFolder") : t("web.history.delete")}"
                  data-history-action="${canOpen ? "open" : "delete"}" data-id="${esc(transfer.id)}">${canOpen ? "↗" : "×"}</button>`;
     return `
       <div class="history-row">
         <span class="history-icon">${text ? "¶" : (incoming ? "↓" : "↑")}</span>
         <span class="history-main">
-          <strong>${esc(transfer.peerAlias)} · ${text ? t("history.textMessage") : t("history.files", { count: transfer.files.length })}</strong>
-          <small><span class="status-text ${transfer.status}">${statusLabel(transfer.status)}</span> · ${incoming ? t("history.received") : t("history.sent")}</small>
+          <strong>${esc(transfer.peerAlias)} · ${text ? t("web.history.textMessage") : tPlural("web.history.files", transfer.files.length)}</strong>
+          <small><span class="status-text ${transfer.status}">${statusLabel(transfer.status)}</span> · ${incoming ? t("web.history.received") : t("web.history.sent")}</small>
         </span>
         <span class="history-size">${formatBytes(transfer.totalSize)}</span>
         <span class="history-date">${formatDate(transfer.updatedAt)}</span>
@@ -798,8 +501,8 @@ function maybeShowIncoming() {
     if (incomingModalId || otherModalOpen) {
       toast(
         isTextTransfer(transfer)
-          ? t("incoming.wantsText", { alias: transfer.peerAlias })
-          : t("incoming.wantsFiles", { alias: transfer.peerAlias, count: transfer.files.length }),
+          ? t("web.incoming.wantsText", { alias: transfer.peerAlias })
+          : tPlural("web.incoming.wantsFiles", transfer.files.length, { alias: transfer.peerAlias }),
         "warn",
       );
     }
@@ -816,11 +519,11 @@ function openIncoming(id) {
   incomingModalId = id;
   $("incomingSender").textContent = transfer.peerAlias;
   $("incomingSummary").textContent = text
-    ? t("incoming.summaryText", { size: formatBytes(transfer.totalSize) })
-    : t("incoming.summaryFiles", { count: transfer.files.length, size: formatBytes(transfer.totalSize) });
-  $("incomingAddress").textContent = transfer.peerAddress || t("incoming.lanDevice");
-  $("incomingVerb").textContent = text ? t("incoming.verbText") : t("incoming.verbFiles");
-  $("acceptBtn").querySelector("span").textContent = text ? t("incoming.acceptText") : t("incoming.acceptFiles");
+    ? t("web.incoming.summaryText", { size: formatBytes(transfer.totalSize) })
+    : tPlural("web.incoming.summaryFiles", transfer.files.length, { size: formatBytes(transfer.totalSize) });
+  $("incomingAddress").textContent = transfer.peerAddress || t("web.incoming.lanDevice");
+  $("incomingVerb").textContent = text ? t("web.incoming.verbText") : t("web.incoming.verbFiles");
+  $("acceptBtn").querySelector("span").textContent = text ? t("web.incoming.acceptText") : t("web.incoming.acceptFiles");
   const message = $("incomingMessage");
   if (transfer.message) {
     message.hidden = false;
@@ -837,8 +540,8 @@ function openIncoming(id) {
       <li class="incoming-text-hint">
         <span class="file-icon">¶</span>
         <span class="file-copy">
-          <strong>${t("incoming.textTitle")}</strong>
-          <small>${esc(t("incoming.textHint", { name: transfer.files[0]?.name || "txt" }))}</small>
+          <strong>${t("web.incoming.textTitle")}</strong>
+          <small>${esc(t("web.incoming.textHint", { name: transfer.files[0]?.name || "txt" }))}</small>
         </span>
       </li>`;
   } else {
@@ -849,7 +552,7 @@ function openIncoming(id) {
       <span class="file-copy"><strong>${esc(file.name)}</strong>${file.relativePath !== file.name ? `<small>${esc(file.relativePath)}</small>` : ""}</span>
       <span class="file-size">${formatBytes(file.size)}</span>
     </li>`).join("") + (transfer.files.length > files.length
-      ? `<li><span class="file-copy"><small>${t("incoming.more", { count: transfer.files.length - files.length })}</small></span></li>`
+      ? `<li><span class="file-copy"><small>${tPlural("web.incoming.more", transfer.files.length - files.length)}</small></span></li>`
       : "");
   }
   // Only pre-check when this device would already be accepted unattended, so
@@ -890,7 +593,7 @@ async function acceptIncoming() {
     await api(`/api/incoming/${encodeURIComponent(id)}/accept`, { method: "POST", body: { trust } });
     dismissedIncoming.add(id);
     closeIncoming(false);
-    toast(trust ? t("toast.acceptedTrusted") : t("toast.accepted"), "success");
+    toast(trust ? t("web.toast.acceptedTrusted") : t("web.toast.accepted"), "success");
     await refresh();
   } catch (err) {
     toast(err.message, "error");
@@ -907,7 +610,7 @@ async function declineIncoming() {
     await api(`/api/incoming/${encodeURIComponent(id)}/decline`, { method: "POST" });
     dismissedIncoming.add(id);
     closeIncoming(false);
-    toast(t("toast.declined"), "warn");
+    toast(t("web.toast.declined"), "warn");
     await refresh();
   } catch (err) {
     toast(err.message, "error");
@@ -941,7 +644,7 @@ async function startSend() {
   };
   const sendButton = $("sendBtn");
   sendButton.disabled = true;
-  sendButton.querySelector("span").textContent = t("send.preparing");
+  sendButton.querySelector("span").textContent = t("web.send.preparing");
   try {
     const result = await api("/api/outgoing", { method: "POST", body: payload });
     const transfer = result.transfer;
@@ -951,7 +654,7 @@ async function startSend() {
     $("folderInput").value = "";
     renderFiles();
     renderSendState();
-    toast(t("toast.initiated", { alias: peer?.alias || transfer.peerAlias }), "warn");
+    toast(t("web.toast.initiated", { alias: peer?.alias || transfer.peerAlias }), "warn");
     await refresh();
     runUpload(transfer.id, files);
   } catch (err) {
@@ -966,18 +669,18 @@ async function sendText(text) {
   if (!selectedPeerId || !body || uploads.size) return;
   const bytes = new TextEncoder().encode(body);
   if (bytes.length > MAX_TEXT_BYTES) {
-    toast(t("toast.textTooLarge", { size: formatBytes(MAX_TEXT_BYTES) }), "error");
+    toast(t("web.toast.textTooLarge", { size: formatBytes(MAX_TEXT_BYTES) }), "error");
     return;
   }
   const peer = state.peers.find((p) => p.id === selectedPeerId);
   const now = new Date();
   const pad = (value) => String(value).padStart(2, "0");
   const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-  const name = t("text.fileName", { stamp });
+  const name = t("web.text.fileName", { stamp });
 
   const sendButton = $("sendBtn");
   sendButton.disabled = true;
-  sendButton.querySelector("span").textContent = t("send.preparing");
+  sendButton.querySelector("span").textContent = t("web.send.preparing");
   try {
     const result = await api("/api/outgoing", {
       method: "POST",
@@ -997,7 +700,7 @@ async function sendText(text) {
     $("textInput").value = "";
     renderTextCounter();
     renderSendState();
-    toast(t("toast.textInitiated", { alias: peer?.alias || transfer.peerAlias }), "warn");
+    toast(t("web.toast.textInitiated", { alias: peer?.alias || transfer.peerAlias }), "warn");
     await refresh();
     await runTextUpload(transfer.id, bytes);
   } catch (err) {
@@ -1018,7 +721,7 @@ async function runTextUpload(transferId, bytes) {
       body: new Blob([bytes], { type: "text/plain" }),
     });
     await api(`/api/outgoing/${encodeURIComponent(transferId)}/complete`, { method: "POST" });
-    toast(t("toast.sentText"), "success");
+    toast(t("web.toast.sentText"), "success");
   } catch (err) {
     toast(err.message, "error");
   } finally {
@@ -1037,7 +740,7 @@ async function runUpload(transferId, files) {
     for (let index = 0; index < files.length; index += 1) {
       const current = state?.transfers?.find((t) => t.id === transferId);
       if (!current || !["accepted", "transferring"].includes(current.status)) {
-        throw new Error(current?.error || t("toast.transferCancelled"));
+        throw new Error(current?.error || t("web.toast.transferCancelled"));
       }
       await api(`/api/outgoing/${encodeURIComponent(transferId)}/files/${index}`, {
         method: "PUT",
@@ -1046,9 +749,8 @@ async function runUpload(transferId, files) {
       await refresh();
     }
     await api(`/api/outgoing/${encodeURIComponent(transferId)}/complete`, { method: "POST" });
-    toast(t("toast.sentFiles", {
-      count: files.length,
-      alias: state?.transfers?.find((item) => item.id === transferId)?.peerAlias || t("common.peer"),
+    toast(tPlural("web.toast.sentFiles", files.length, {
+      alias: state?.transfers?.find((item) => item.id === transferId)?.peerAlias || t("web.common.peer"),
     }), "success");
   } catch (err) {
     toast(err.message, "error");
@@ -1066,13 +768,13 @@ async function waitForAccepted(transferId) {
     if (transfer) {
       if (["accepted", "transferring"].includes(transfer.status)) return true;
       if (["declined", "failed", "cancelled", "completed"].includes(transfer.status)) {
-        throw new Error(transfer.error || t("toast.peerEnded", { status: statusLabel(transfer.status) }));
+        throw new Error(transfer.error || t("web.toast.peerEnded", { status: statusLabel(transfer.status) }));
       }
     }
     await sleep(650);
     await refresh();
   }
-  throw new Error(t("toast.waitTimeout"));
+  throw new Error(t("web.toast.waitTimeout"));
 }
 
 async function cancelTransfer(id) {
@@ -1082,7 +784,7 @@ async function cancelTransfer(id) {
   if (!window.confirm(t(confirmKey))) return;
   try {
     await api(`/api/transfers/${encodeURIComponent(id)}/cancel`, { method: "POST" });
-    toast(t("toast.cancelled"), "warn");
+    toast(t("web.toast.cancelled"), "warn");
     await refresh();
   } catch (err) {
     toast(err.message, "error");
@@ -1099,7 +801,7 @@ function addFiles(fileList, prefix = "") {
   let added = 0;
   for (const file of files) {
     if (selectedFiles.length >= 4096) {
-      toast(t("toast.maxFiles"), "warn");
+      toast(t("web.toast.maxFiles"), "warn");
       break;
     }
     let path = file.webkitRelativePath || file.name;
@@ -1177,7 +879,7 @@ function bindDropzone() {
       const files = await filesFromDrop(event.dataTransfer);
       addFiles(files);
     } catch (err) {
-      toast(t("toast.dropReadFailed", { message: err.message }), "error");
+      toast(t("web.toast.dropReadFailed", { message: err.message }), "error");
     }
   });
   zone.addEventListener("keydown", (event) => {
@@ -1207,7 +909,7 @@ function selectPeer(id) {
 async function refreshPeer(id) {
   try {
     await api(`/api/peers/${encodeURIComponent(id)}/refresh`, { method: "POST" });
-    toast(t("toast.peerRefreshed"), "success");
+    toast(t("web.toast.peerRefreshed"), "success");
     await refresh();
   } catch (err) {
     toast(err.message, "error");
@@ -1217,11 +919,11 @@ async function refreshPeer(id) {
 async function removePeer(id) {
   const peer = state?.peers?.find((p) => p.id === id);
   if (!peer) return;
-  if (!window.confirm(t("toast.removeConfirm", { alias: peer.alias }))) return;
+  if (!window.confirm(t("web.toast.removeConfirm", { alias: peer.alias }))) return;
   try {
     await api(`/api/peers/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (selectedPeerId === id) selectedPeerId = null;
-    toast(t("toast.peerRemoved"), "success");
+    toast(t("web.toast.peerRemoved"), "success");
     await refresh();
   } catch (err) {
     toast(err.message, "error");
@@ -1256,7 +958,7 @@ async function saveSettings(event) {
       },
     });
     closeModal("settingsModal");
-    toast(t("toast.settingsSaved"), "success");
+    toast(t("web.toast.settingsSaved"), "success");
     await refresh();
   } catch (err) {
     error.textContent = err.message;
@@ -1271,20 +973,20 @@ async function submitAddPeer(event) {
   const button = $("addPeerSubmit");
   error.hidden = true;
   button.disabled = true;
-  button.querySelector("span").textContent = t("addPeer.connecting");
+  button.querySelector("span").textContent = t("web.addPeer.connecting");
   try {
     const result = await api("/api/peers", { method: "POST", body: { address: input.value.trim() } });
     selectedPeerId = result.peer.id;
     closeModal("addPeerModal");
     input.value = "";
-    toast(t("toast.addedPeer", { alias: result.peer.alias }), "success");
+    toast(t("web.toast.addedPeer", { alias: result.peer.alias }), "success");
     await refresh();
   } catch (err) {
     error.textContent = err.message;
     error.hidden = false;
   } finally {
     button.disabled = false;
-    button.querySelector("span").textContent = t("addPeer.submit");
+    button.querySelector("span").textContent = t("web.addPeer.submit");
   }
 }
 
@@ -1332,7 +1034,7 @@ function bindEvents() {
   });
   $("sendBtn").addEventListener("click", startSend);
   $("dropzone").addEventListener("click", (event) => {
-    if (event.target.closest("button")) return;
+    if (event.target.closest("web.button")) return;
     $("fileInput").click();
   });
   bindDropzone();
@@ -1343,14 +1045,8 @@ function bindEvents() {
     setTimeout(() => $("peerAddressInput").focus(), 30);
   });
   $("addPeerForm").addEventListener("submit", submitAddPeer);
-  $("langBtn").addEventListener("click", () => {
-    lang = lang === "zh" ? "en" : "zh";
-    try {
-      localStorage.setItem(LANG_KEY, lang);
-    } catch {
-      /* storage disabled: the choice lasts for this page only */
-    }
-    applyLanguage();
+  $("langSelect").addEventListener("change", (event) => {
+    setLang(event.target.value);
   });
   $("settingsBtn").addEventListener("click", openSettings);
   $("fingerprintBtn").addEventListener("click", openSettings);
@@ -1359,9 +1055,9 @@ function bindEvents() {
     const text = $("settingsFingerprint").textContent;
     try {
       await copyText(text);
-      toast(t("toast.fingerprintCopied"), "success");
+      toast(t("web.toast.fingerprintCopied"), "success");
     } catch {
-      toast(t("common.copyFailed"), "error");
+      toast(t("web.common.copyFailed"), "error");
     }
   });
 
@@ -1380,13 +1076,13 @@ function bindEvents() {
     const text = $("textModalBody").textContent;
     try {
       await copyText(text);
-      toast(t("toast.textCopied"), "success");
+      toast(t("web.toast.textCopied"), "success");
     } catch {
-      toast(t("common.copyFailed"), "error");
+      toast(t("web.common.copyFailed"), "error");
     }
   });
   $("refreshDiscoveryBtn").addEventListener("click", async () => {
-    toast(t("toast.refreshing"), "warn");
+    toast(t("web.toast.refreshing"), "warn");
     await refresh().catch(() => {});
   });
 
@@ -1394,7 +1090,7 @@ function bindEvents() {
   // reveal the tooltip (CSS :focus) and leave the setting untouched.
   document.querySelectorAll(".hint-dot").forEach((el) => {
     el.addEventListener("click", (event) => {
-      if (event.target.closest("label")) {
+      if (event.target.closest("web.label")) {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -1460,7 +1156,7 @@ function bindEvents() {
     } else if (action === "decline") {
       try {
         await api(`/api/incoming/${encodeURIComponent(id)}/decline`, { method: "POST" });
-        toast(t("toast.declined"), "warn");
+        toast(t("web.toast.declined"), "warn");
         await refresh();
       } catch (err) {
         toast(err.message, "error");
@@ -1506,7 +1202,7 @@ async function openTextModal(id) {
     text = loadSentText(id);
   }
   if (text == null) {
-    toast(t("toast.textUnavailable"), "warn");
+    toast(t("web.toast.textUnavailable"), "warn");
     return;
   }
   textModalTransferId = id;
@@ -1527,7 +1223,7 @@ async function openTextModal(id) {
 async function deleteHistory(id) {
   try {
     await api(`/api/transfers/${encodeURIComponent(id)}`, { method: "DELETE" });
-    toast(t("toast.recordDeleted"), "success");
+    toast(t("web.toast.recordDeleted"), "success");
     await refresh();
   } catch (err) {
     toast(err.message, "error");
@@ -1557,7 +1253,7 @@ function computeSpeed(transfer) {
 
 function toast(message, type = "success") {
   const stack = $("toastStack");
-  const node = document.createElement("div");
+  const node = document.createElement("web.div");
   node.className = `toast ${type}`;
   node.textContent = message;
   stack.appendChild(node);
@@ -1626,18 +1322,18 @@ function formatBytes(value) {
 
 function formatDuration(seconds) {
   const total = Math.max(0, Math.round(seconds || 0));
-  if (total < 60) return t("duration.seconds", { count: total });
+  if (total < 60) return t("web.duration.seconds", { count: total });
   const minutes = Math.floor(total / 60);
   const rest = total % 60;
-  if (minutes < 60) return t("duration.minutes", { minutes, seconds: rest });
-  return t("duration.hours", { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
+  if (minutes < 60) return t("web.duration.minutes", { minutes, seconds: rest });
+  return t("web.duration.hours", { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
 }
 
 function formatDate(timestamp) {
   if (!timestamp) return "—";
   const date = new Date(timestamp);
   const now = new Date();
-  const locale = lang === "zh" ? "zh-CN" : "en-US";
+  const locale = LOCALE_TAG[lang] || "en-US";
   const sameDay = date.toDateString() === now.toDateString();
   if (sameDay) {
     return date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -1654,7 +1350,7 @@ async function copyText(text) {
     await navigator.clipboard.writeText(text);
     return;
   }
-  const area = document.createElement("textarea");
+  const area = document.createElement("web.textarea");
   area.value = text;
   area.style.position = "fixed";
   area.style.opacity = "0";

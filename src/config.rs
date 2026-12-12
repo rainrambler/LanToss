@@ -21,32 +21,17 @@ pub struct Settings {
     pub auto_accept_trusted: bool,
     pub open_folder_on_complete: bool,
     pub discovery: bool,
-    /// UI language: `zh` or `en`.
+    /// UI language: `en`, `es`, `de`, `fr`, `it` or `zh`.
     #[serde(default = "default_language")]
     pub language: String,
 }
 
-/// Picks the UI language from the process locale, falling back to Chinese.
-///
-/// Windows does not normally export `LANG`, so the platform default stays `zh`
-/// there until the user picks a language in the settings dialog.
+/// English is the default UI language for fresh installs (docs/I18N.md); the
+/// user picks a language in the settings dialog, and the choice persists.
+/// Per-locale auto-detection only applies to the Android JNI surface and
+/// terminal output, via `Lang::from_os_locale`.
 fn default_language() -> String {
-    for key in ["LC_ALL", "LC_MESSAGES", "LANG"] {
-        let Ok(value) = std::env::var(key) else {
-            continue;
-        };
-        let value = value.trim();
-        if value.is_empty() {
-            continue;
-        }
-        return if value.to_ascii_lowercase().starts_with("zh") {
-            "zh"
-        } else {
-            "en"
-        }
-        .to_string();
-    }
-    "zh".to_string()
+    "en".to_string()
 }
 
 impl Default for Settings {
@@ -55,7 +40,7 @@ impl Default for Settings {
             .ok()
             .and_then(|h| h.into_string().ok())
             .map(|h| normalize_alias(&h))
-            .unwrap_or_else(|| "LanToss 设备".to_string());
+            .unwrap_or_else(|| "LanToss Device".to_string());
         let download_dir = dirs::download_dir()
             .or_else(dirs::home_dir)
             .unwrap_or_else(|| PathBuf::from("."))
@@ -432,18 +417,18 @@ mod tests {
     fn language_setting_round_trips_and_rejects_unknown_values() {
         let (_temp, paths) = temp_paths();
         let saved = Settings {
-            language: "en".to_string(),
-            ..Default::default()
-        };
-        paths.save_settings(&saved).expect("save settings");
-        assert_eq!(paths.load_settings().expect("settings").language, "en");
-
-        let invalid = Settings {
             language: "fr".to_string(),
             ..Default::default()
         };
+        paths.save_settings(&saved).expect("save settings");
+        assert_eq!(paths.load_settings().expect("settings").language, "fr");
+
+        let invalid = Settings {
+            language: "xx".to_string(),
+            ..Default::default()
+        };
         paths.save_settings(&invalid).expect("save settings");
-        assert_eq!(paths.load_settings().expect("settings").language, "zh");
+        assert_eq!(paths.load_settings().expect("settings").language, "en");
     }
 
     #[test]

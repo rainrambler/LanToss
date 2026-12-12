@@ -69,6 +69,7 @@ windows-sys = { version = "0.101", features = [
 jni-sys = "0.4.1"
 
 [build-dependencies]
+serde_json = "1"
 winresource = "0.1"
 
 [dev-dependencies]

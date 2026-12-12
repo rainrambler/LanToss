@@ -138,10 +138,12 @@ cargo build --release --no-default-features
 
 ### 界面语言
 
-界面提供中文与英文两套文案：
+界面文案来自 `assets/i18n/*.json`（设计见 `docs/I18N.md`），默认语言为英文，支持 Deutsch / English / Español / Français / Italiano / 中文：
 
-- **Web / Android**：点击右上角的 `EN` / `中文` 按钮切换，选择会保存在浏览器中；
-- **桌面原生窗口**：打开「设置 → 语言」，选择中文或 English。选择会写入配置文件，并同时影响启动时的终端信息。
+- **Web / Android**：右上角语言选择器切换，选择保存在浏览器中；尚未翻译的条目自动回退英文；
+- **桌面原生窗口**：打开「设置 → 语言」选择，写入配置文件。原生界面文案仍在向共享目录迁移，当前提供中文与英文两种完整文案。
+
+新安装的设备默认使用英文；已选择中文的旧配置不受影响。
 
 ### Android
 
@@ -264,7 +266,7 @@ src/
   tls.rs           自签名证书与证书固定
   config.rs        配置、身份、路径回退
   scan.rs          文件/目录扫描
-  i18n.rs          原生界面与终端输出的中英文选择
+  i18n.rs          多语言目录运行时（assets/i18n/*.json，build.rs 生成）
   web/             无框架内嵌 Web UI
 android/           Gradle 工程与 Kotlin/Java 外壳
 docs/              截图与设计文档

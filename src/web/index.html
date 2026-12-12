@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="lantoss-token" content="__LANTOSS_UI_TOKEN__">
-  <meta name="description" id="metaDescription" content="LanToss - 快速、安全、无需配置的局域网文件传输">
-  <title id="pageTitle">LanToss · 局域网快传</title>
+  <meta name="description" id="metaDescription" content="LanToss - fast, secure, zero-config LAN file transfer">
+  <title id="pageTitle">LanToss · LAN Transfer</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
@@ -16,7 +16,7 @@
 
   <div class="app">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="LanToss 首页" data-i18n-aria="brand.home">
+      <a class="brand" href="/" aria-label="LanToss home" data-i18n-aria="web.brand.home">
         <span class="brand-mark" aria-hidden="true">
           <span class="brand-ray"></span>
           <span class="brand-ray ray-two"></span>
@@ -24,23 +24,21 @@
         </span>
         <span class="brand-text">
           <strong>LanToss</strong>
-          <small data-i18n="brand.tagline">局域网快传</small>
+          <small data-i18n="web.brand.tagline">LAN Transfer</small>
         </span>
       </a>
 
       <div class="topbar-actions">
-        <button class="device-pill" id="fingerprintBtn" type="button" title="查看设备指纹" data-i18n-title="device.fingerprintTitle">
+        <button class="device-pill" id="fingerprintBtn" type="button" title="View device fingerprint (ML-DSA-65 post-quantum identity)" data-i18n-title="web.device.fingerprintTitle">
           <span class="live-dot" id="liveDot"></span>
           <span class="device-pill-copy">
-            <strong id="localAlias" data-i18n="brand.starting">正在启动…</strong>
+            <strong id="localAlias" data-i18n="web.brand.starting">Starting…</strong>
             <small id="localAddress">127.0.0.1</small>
           </span>
           <span class="fingerprint-chip" id="fingerprintShort">··</span>
         </button>
-        <button class="icon-button lang-button" id="langBtn" type="button" title="切换语言" data-i18n-title="lang.switch">
-          <span id="langLabel">EN</span>
-        </button>
-        <button class="icon-button" id="settingsBtn" type="button" title="设置" aria-label="设置" data-i18n-title="settings.title" data-i18n-aria="settings.title">
+        <select class="icon-button lang-button" id="langSelect" aria-label="Switch language" data-i18n-aria="web.lang.switch" title="Switch language" data-i18n-title="web.lang.switch"></select>
+        <button class="icon-button" id="settingsBtn" type="button" title="Settings" aria-label="Settings" data-i18n-title="web.settings.title" data-i18n-aria="web.settings.title">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.98 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.62 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.87L4.2 7l2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.57 1.7 1.7 0 0 0 10.03 3H14v.08A1.7 1.7 0 0 0 15.06 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06L19.82 7l-.06.06A1.7 1.7 0 0 0 19.43 9 1.7 1.7 0 0 0 21 10.03V14h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>
         </button>
       </div>
@@ -50,14 +48,14 @@
       <section class="hero">
         <div class="hero-copy">
           <span class="eyebrow"><span class="eyebrow-line"></span> LOCAL · PRIVATE · FAST</span>
-          <h1 data-i18n-html="hero.title">不走云端的<br><em>局域网快传</em></h1>
-          <p data-i18n="hero.desc">同一 Wi-Fi 下自动发现设备，点对点加密直达。文件不经过任何服务器，速度只取决于你的局域网。</p>
+          <h1><span data-i18n="web.hero.line1">Direct transfers,</span><br><em><span data-i18n="web.hero.line2">never through the cloud</span></em></h1>
+          <p data-i18n="web.hero.desc">Devices on the same Wi-Fi find each other automatically and transfer over an encrypted peer-to-peer link. No server in the middle — speed is limited only by your local network.</p>
           <div class="hero-stats">
-            <div data-i18n-title="hero.stat1TitleAttr" title="后量子密码：X25519MLKEM768 密钥交换 + ML-DSA-65 身份签名">
-              <strong data-i18n="hero.stat1Title">后量子</strong><span data-i18n="hero.stat1Desc">TLS 1.3 加密</span>
+            <div data-i18n-title="web.hero.stat1TitleAttr" title="Post-quantum crypto: X25519MLKEM768 key exchange + ML-DSA-65 identity signatures">
+              <strong data-i18n="web.hero.stat1Title">Post-quantum</strong><span data-i18n="web.hero.stat1Desc">TLS 1.3 encrypted</span>
             </div>
-            <div><strong data-i18n="hero.stat2Title">零配置</strong><span data-i18n="hero.stat2Desc">组播自动发现</span></div>
-            <div><strong data-i18n="hero.stat3Title">无限制</strong><span data-i18n="hero.stat3Desc">大小与数量</span></div>
+            <div><strong data-i18n="web.hero.stat2Title">Zero config</strong><span data-i18n="web.hero.stat2Desc">Multicast discovery</span></div>
+            <div><strong data-i18n="web.hero.stat3Title">No limits</strong><span data-i18n="web.hero.stat3Desc">Size or count</span></div>
           </div>
         </div>
 
@@ -65,28 +63,28 @@
           <div class="send-card-head">
             <div>
               <span class="section-kicker">SEND</span>
-              <h2 id="sendTitle">发送文件</h2>
+              <h2 id="sendTitle">Send files</h2>
             </div>
-            <div class="send-target-badge" id="sendTargetBadge" data-i18n="send.noTarget">未选择设备</div>
+            <div class="send-target-badge" id="sendTargetBadge" data-i18n="web.send.noTarget">No device selected</div>
           </div>
 
-          <div class="send-tabs" role="tablist" aria-label="发送类型" data-i18n-aria="send.tabsAria">
+          <div class="send-tabs" role="tablist" aria-label="Transfer type" data-i18n-aria="web.send.tabsAria">
             <button class="send-tab is-active" id="modeFilesBtn" type="button" role="tab"
-                    aria-selected="true" aria-controls="filesPane" data-send-mode="files" data-i18n="send.tabFiles">文件</button>
+                    aria-selected="true" aria-controls="filesPane" data-send-mode="files" data-i18n="web.send.tabFiles">Files</button>
             <button class="send-tab" id="modeTextBtn" type="button" role="tab"
-                    aria-selected="false" aria-controls="textPane" data-send-mode="text" data-i18n="send.tabText">文本</button>
+                    aria-selected="false" aria-controls="textPane" data-send-mode="text" data-i18n="web.send.tabText">Text</button>
           </div>
 
           <div id="filesPane">
-            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="拖入文件或文件夹，或点击选择" data-i18n-aria="drop.aria" data-i18n-title="drop.hintMouse">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drag files or folders here, or click to choose" data-i18n-aria="web.drop.aria" data-i18n-title="web.drop.hintMouse">
               <div class="drop-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
               </div>
-              <strong class="mouse-only" data-i18n="drop.titleMouse">拖入文件或文件夹</strong>
-              <strong class="touch-only" data-i18n="drop.titleTouch">选择要发送的文件</strong>
+              <strong class="mouse-only" data-i18n="web.drop.titleMouse">Drop files or folders</strong>
+              <strong class="touch-only" data-i18n="web.drop.titleTouch">Choose files to send</strong>
               <div class="drop-actions">
-                <button class="soft-button" id="chooseFilesBtn" type="button" data-i18n="drop.chooseFiles">选择文件</button>
-                <button class="soft-button" id="chooseFolderBtn" type="button" data-i18n="drop.chooseFolder">选择文件夹</button>
+                <button class="soft-button" id="chooseFilesBtn" type="button" data-i18n="web.drop.chooseFiles">Choose files</button>
+                <button class="soft-button" id="chooseFolderBtn" type="button" data-i18n="web.drop.chooseFolder">Choose folder</button>
               </div>
               <input id="fileInput" type="file" multiple hidden>
               <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
@@ -94,32 +92,32 @@
 
             <div class="selection" id="selection" hidden>
               <div class="selection-head">
-                <span id="fileSummary">已选择 0 个文件</span>
-                <button class="text-button" id="clearFilesBtn" type="button" data-i18n="files.clear">清空</button>
+                <span id="fileSummary">No files selected</span>
+                <button class="text-button" id="clearFilesBtn" type="button" data-i18n="web.files.clear">Clear</button>
               </div>
               <ul class="file-list" id="fileList"></ul>
             </div>
 
             <div class="message-row">
-              <input id="messageInput" type="text" maxlength="500" placeholder="附一句话（可选）" data-i18n-placeholder="message.placeholder" autocomplete="off">
+              <input id="messageInput" type="text" maxlength="500" placeholder="Add a message (optional)" data-i18n-placeholder="web.message.placeholder" autocomplete="off">
             </div>
           </div>
 
           <div id="textPane" hidden>
             <textarea id="textInput" rows="6" spellcheck="false"
-                      placeholder="粘贴或输入要发送的文本…" data-i18n-placeholder="text.placeholder"></textarea>
+                      placeholder="Paste or type the text to send…" data-i18n-placeholder="web.text.placeholder"></textarea>
             <div class="text-meta">
-              <span id="textCounter">0 字 · 0 B</span>
-              <span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="text.limit" data-i18n-aria="text.limit">?</span>
+              <span id="textCounter">0 chars · 0 B</span>
+              <span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="web.text.limit" data-i18n-aria="web.text.limit">?</span>
             </div>
           </div>
 
           <div class="send-footer">
             <div class="selected-peer" id="selectedPeer">
-              <span class="selected-peer-empty" data-i18n="send.selectPeerHint">点击右侧设备以选择接收方</span>
+              <span class="selected-peer-empty" data-i18n="web.send.selectPeerHint">Select a device as the receiver</span>
             </div>
             <button class="primary-button" id="sendBtn" type="button" disabled>
-              <span data-i18n="send.send">发送</span>
+              <span data-i18n="web.send.send">Send</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
             </button>
           </div>
@@ -130,19 +128,19 @@
         <div class="section-head">
           <div>
             <span class="section-kicker">NEARBY</span>
-            <h2 id="devicesTitle"><span data-i18n="nearby.title">附近设备</span> <span class="count-badge" id="peerCount">0</span></h2>
+            <h2 id="devicesTitle"><span data-i18n="web.nearby.title">Nearby devices</span> <span class="count-badge" id="peerCount">0</span></h2>
           </div>
           <button class="soft-button compact" id="addPeerBtn" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <span data-i18n="nearby.add">手动添加</span>
+            <span data-i18n="web.nearby.add">Add manually</span>
           </button>
         </div>
         <div class="peer-grid" id="peerList"></div>
         <div class="empty-state" id="peerEmpty">
           <div class="radar" aria-hidden="true"><span></span><span></span><i></i></div>
-          <strong data-i18n="nearby.emptyTitle">正在搜索附近设备</strong>
-          <p data-i18n="nearby.emptyDesc">确保对方也打开了 LanToss，并连接同一个局域网。</p>
-          <button class="text-button" id="refreshDiscoveryBtn" type="button" data-i18n="nearby.refresh">刷新列表</button>
+          <strong data-i18n="web.nearby.emptyTitle">Searching for nearby devices</strong>
+          <p data-i18n="web.nearby.emptyDesc">Make sure the other device is running LanToss on the same network.</p>
+          <button class="text-button" id="refreshDiscoveryBtn" type="button" data-i18n="web.nearby.refresh">Refresh</button>
         </div>
       </section>
 
@@ -150,14 +148,14 @@
         <div class="section-head">
           <div>
             <span class="section-kicker">TRANSFERS</span>
-            <h2 id="transfersTitle" data-i18n="transfers.title">传输任务</h2>
+            <h2 id="transfersTitle" data-i18n="web.transfers.title">Transfers</h2>
           </div>
-          <span class="section-note" id="transferNote" data-i18n="transfers.idle">空闲</span>
+          <span class="section-note" id="transferNote" data-i18n="web.transfers.idle">Idle</span>
         </div>
         <div class="transfer-list" id="activeList"></div>
         <div class="empty-state slim" id="activeEmpty">
-          <strong data-i18n="transfers.emptyTitle">暂无进行中的传输</strong>
-          <p data-i18n="transfers.emptyDesc">选择文件和设备后，传输会出现在这里。</p>
+          <strong data-i18n="web.transfers.emptyTitle">No transfers in progress</strong>
+          <p data-i18n="web.transfers.emptyDesc">Pick files and a device; transfers will appear here.</p>
         </div>
       </section>
 
@@ -165,49 +163,49 @@
         <div class="section-head">
           <div>
             <span class="section-kicker">RECENT</span>
-            <h2 id="historyTitle" data-i18n="history.title">最近记录</h2>
+            <h2 id="historyTitle" data-i18n="web.history.title">Recent</h2>
           </div>
-          <span class="hint-dot align-right" tabindex="0" role="img" data-i18n-tooltip="history.localOnly" data-i18n-aria="history.localOnly">?</span>
+          <span class="hint-dot align-right" tabindex="0" role="img" data-i18n-tooltip="web.history.localOnly" data-i18n-aria="web.history.localOnly">?</span>
         </div>
         <div class="history-list" id="historyList"></div>
         <div class="empty-state slim" id="historyEmpty">
-          <strong data-i18n="history.emptyTitle">还没有传输记录</strong>
+          <strong data-i18n="web.history.emptyTitle">No transfer history yet</strong>
         </div>
       </section>
     </main>
 
     <footer class="footer">
-      <span>LanToss <span id="versionLabel">v0.1.0</span> <span data-i18n="footer.powered">· Rust 驱动</span></span>
+      <span>LanToss <span id="versionLabel">v0.1.0</span> <span data-i18n="web.footer.powered">· Powered by Rust</span></span>
       <span class="footer-sep"></span>
-      <span data-i18n="footer.private">文件仅在你与对方之间传输</span>
-      <span class="footer-right" id="discoveryLabel" data-i18n="toast.discoveryOn">设备发现已开启</span>
+      <span data-i18n="web.footer.private">Files travel only between you and the receiver</span>
+      <span class="footer-right" id="discoveryLabel" data-i18n="web.toast.discoveryOn">Device discovery on</span>
     </footer>
   </div>
 
   <div class="modal-backdrop" id="incomingModal" hidden>
     <div class="modal incoming-modal" role="dialog" aria-modal="true" aria-labelledby="incomingTitle" tabindex="-1">
-      <button class="modal-close" id="laterBtn" type="button" aria-label="稍后处理" data-i18n-aria="incoming.dismiss">×</button>
+      <button class="modal-close" id="laterBtn" type="button" aria-label="Decide later" data-i18n-aria="web.incoming.dismiss">×</button>
       <div class="incoming-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M12 3v13"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
       </div>
       <span class="section-kicker">INCOMING</span>
-      <h2 id="incomingTitle"><span id="incomingSender">对方</span> <span id="incomingVerb">想发送文件</span></h2>
-      <p class="incoming-meta"><span id="incomingSummary">0 个文件</span> <span class="dot-sep">·</span> <span id="incomingAddress">—</span></p>
+      <h2 id="incomingTitle"><span id="incomingSender">the other device</span> <span id="incomingVerb">wants to send files</span></h2>
+      <p class="incoming-meta"><span id="incomingSummary">0 files</span> <span class="dot-sep">·</span> <span id="incomingAddress">—</span></p>
       <p class="incoming-message" id="incomingMessage" hidden></p>
       <ul class="incoming-files" id="incomingFiles"></ul>
       <label class="check-row">
         <input type="checkbox" id="trustCheckbox">
         <span class="check-box" aria-hidden="true"></span>
-        <span data-i18n="incoming.trust">信任此设备，之后自动接收</span>
+        <span data-i18n="web.incoming.trust">Trust this device and auto-accept from now on</span>
       </label>
       <div class="fingerprint-line">
-        <span data-i18n="incoming.fingerprint">设备指纹</span>
+        <span data-i18n="web.incoming.fingerprint">Device fingerprint</span>
         <code id="incomingFingerprint">—</code>
       </div>
       <div class="modal-actions">
-        <button class="ghost-button" id="declineBtn" type="button" data-i18n="incoming.decline">拒绝</button>
+        <button class="ghost-button" id="declineBtn" type="button" data-i18n="web.incoming.decline">Decline</button>
         <button class="primary-button" id="acceptBtn" type="button">
-          <span data-i18n="incoming.accept">接收文件</span>
+          <span data-i18n="web.incoming.accept">Receive files</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
         </button>
       </div>
@@ -216,18 +214,18 @@
 
   <div class="modal-backdrop" id="addPeerModal" hidden>
     <div class="modal small-modal" role="dialog" aria-modal="true" aria-labelledby="addPeerTitle">
-      <button class="modal-close" type="button" data-close="addPeerModal" aria-label="关闭" data-i18n-aria="common.close">×</button>
+      <button class="modal-close" type="button" data-close="addPeerModal" aria-label="Close" data-i18n-aria="web.common.close">×</button>
       <span class="section-kicker">MANUAL</span>
-      <h2 id="addPeerTitle" data-i18n="addPeer.title">手动添加设备</h2>
-      <p class="modal-copy" data-i18n="addPeer.desc">如果自动发现被防火墙拦截，可以直接输入对方界面顶部显示的地址。</p>
+      <h2 id="addPeerTitle" data-i18n="web.addPeer.title">Add device manually</h2>
+      <p class="modal-copy" data-i18n="web.addPeer.desc">If multicast discovery is blocked by a firewall, enter the address shown at the top of the other device's UI.</p>
       <form id="addPeerForm">
         <label class="field">
-          <span data-i18n="addPeer.address">设备地址</span>
-          <input id="peerAddressInput" type="text" placeholder="192.168.1.23 或 192.168.1.23:53317" data-i18n-placeholder="addPeer.addressPlaceholder" autocomplete="off" required>
+          <span data-i18n="web.addPeer.address">Device address</span>
+          <input id="peerAddressInput" type="text" placeholder="192.168.1.23 or 192.168.1.23:53317" data-i18n-placeholder="web.addPeer.addressPlaceholder" autocomplete="off" required>
         </label>
         <p class="form-error" id="addPeerError" hidden></p>
         <button class="primary-button full" id="addPeerSubmit" type="submit">
-          <span data-i18n="addPeer.submit">连接并添加</span>
+          <span data-i18n="web.addPeer.submit">Connect and add</span>
         </button>
       </form>
     </div>
@@ -235,52 +233,52 @@
 
   <div class="modal-backdrop" id="settingsModal" hidden>
     <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <button class="modal-close" type="button" data-close="settingsModal" aria-label="关闭" data-i18n-aria="common.close">×</button>
+      <button class="modal-close" type="button" data-close="settingsModal" aria-label="Close" data-i18n-aria="web.common.close">×</button>
       <span class="section-kicker">PREFERENCES</span>
-      <h2 id="settingsTitle" data-i18n="settings.title">设置</h2>
+      <h2 id="settingsTitle" data-i18n="web.settings.title">Settings</h2>
       <form id="settingsForm">
         <label class="field">
-          <span data-i18n="settings.alias">本机名称</span>
+          <span data-i18n="web.settings.alias">Device name</span>
           <input id="aliasInput" type="text" maxlength="48" autocomplete="off">
         </label>
         <label class="field">
-          <span data-i18n="settings.downloadDir">接收文件保存到</span>
+          <span data-i18n="web.settings.downloadDir">Save received files to</span>
           <input id="downloadDirInput" type="text" autocomplete="off">
         </label>
         <label class="switch-row">
-          <span><strong data-i18n="settings.autoAccept">自动接收受信任设备</strong><span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="settings.autoAcceptHint" data-i18n-aria="settings.autoAcceptHint">?</span></span>
+          <span><strong data-i18n="web.settings.autoAccept">Auto-accept trusted devices</strong><span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="web.settings.autoAcceptHint" data-i18n-aria="web.settings.autoAcceptHint">?</span></span>
           <input id="autoAcceptInput" type="checkbox">
           <span class="switch" aria-hidden="true"></span>
         </label>
         <label class="switch-row">
-          <span><strong data-i18n="settings.openFolder">接收完成后打开文件夹</strong><span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="settings.openFolderHint" data-i18n-aria="settings.openFolderHint">?</span></span>
+          <span><strong data-i18n="web.settings.openFolder">Open the folder when a transfer completes</strong><span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="web.settings.openFolderHint" data-i18n-aria="web.settings.openFolderHint">?</span></span>
           <input id="openFolderInput" type="checkbox">
           <span class="switch" aria-hidden="true"></span>
         </label>
         <p class="form-error" id="settingsError" hidden></p>
-        <button class="primary-button full" type="submit" data-i18n="settings.save">保存设置</button>
+        <button class="primary-button full" type="submit" data-i18n="web.settings.save">Save settings</button>
       </form>
       <div class="identity-panel">
         <div class="pq-note">
-          <span class="pq-badge" data-i18n="settings.pqBadge">后量子</span>
+          <span class="pq-badge" data-i18n="web.settings.pqBadge">Post-quantum</span>
           <div>
-            <strong data-i18n="settings.pqTitle">传输已启用后量子加密</strong>
-            <span data-i18n="settings.pqDesc">TLS 1.3 · X25519MLKEM768 · ML-DSA-65</span>
+            <strong data-i18n="web.settings.pqTitle">Post-quantum transport enabled</strong>
+            <span data-i18n="web.settings.pqDesc">TLS 1.3 · X25519MLKEM768 · ML-DSA-65</span>
           </div>
         </div>
         <div class="identity-row">
-          <span data-i18n="settings.address">本机地址</span>
+          <span data-i18n="web.settings.address">Local address</span>
           <code id="settingsAddress">—</code>
         </div>
         <div class="identity-row">
-          <span data-i18n="settings.deviceId">设备 ID</span>
+          <span data-i18n="web.settings.deviceId">Device ID</span>
           <code id="settingsDeviceId">—</code>
         </div>
         <div class="identity-row fingerprint-row">
-          <span data-i18n="settings.fingerprint">身份指纹</span>
-          <span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="settings.fingerprintNote" data-i18n-aria="settings.fingerprintNote">?</span>
+          <span data-i18n="web.settings.fingerprint">Identity fingerprint</span>
+          <span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="web.settings.fingerprintNote" data-i18n-aria="web.settings.fingerprintNote">?</span>
           <code id="settingsFingerprint">—</code>
-          <button class="mini-button" id="copyFingerprintBtn" type="button" data-i18n="settings.copy">复制</button>
+          <button class="mini-button" id="copyFingerprintBtn" type="button" data-i18n="web.settings.copy">Copy</button>
         </div>
       </div>
     </div>
@@ -288,20 +286,21 @@
 
   <div class="modal-backdrop" id="textModal" hidden>
     <div class="modal text-modal" role="dialog" aria-modal="true" aria-labelledby="textModalTitle" tabindex="-1">
-      <button class="modal-close" type="button" data-close="textModal" aria-label="关闭" data-i18n-aria="common.close">×</button>
+      <button class="modal-close" type="button" data-close="textModal" aria-label="Close" data-i18n-aria="web.common.close">×</button>
       <span class="section-kicker">TEXT</span>
-      <h2 id="textModalTitle" data-i18n="textModal.title">文本消息</h2>
+      <h2 id="textModalTitle" data-i18n="web.textModal.title">Text message</h2>
       <p class="text-modal-meta" id="textModalMeta">—</p>
       <pre class="text-bubble" id="textModalBody"></pre>
       <div class="modal-actions">
-        <button class="ghost-button" type="button" data-close="textModal" data-i18n="common.close">关闭</button>
-        <button class="primary-button" id="copyTextBtn" type="button" data-i18n="textModal.copy">复制文本</button>
+        <button class="ghost-button" type="button" data-close="textModal" data-i18n="web.common.close">Close</button>
+        <button class="primary-button" id="copyTextBtn" type="button" data-i18n="web.textModal.copy">Copy text</button>
       </div>
     </div>
   </div>
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
+  <script src="/assets/i18n.js"></script>
   <script src="/assets/app.js"></script>
 </body>
 </html>

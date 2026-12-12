@@ -1,0 +1,28 @@
+{
+  "web.app.title": "LanToss · Transferencia LAN",
+  "web.brand.tagline": "Transferencia LAN",
+  "web.lang.switch": "Cambiar idioma",
+  "web.hero.stat1Title": "Post-cuántico",
+  "web.hero.stat2Title": "Sin configuración",
+  "web.hero.stat3Title": "Sin límites",
+  "web.send.send": "Enviar",
+  "web.send.tabFiles": "Archivos",
+  "web.send.tabText": "Texto",
+  "web.drop.chooseFiles": "Elegir archivos",
+  "web.files.summary": {
+    "one": "{count} archivo seleccionado · {size}",
+    "many": "{count} de archivos seleccionados · {size}",
+    "other": "{count} archivos seleccionados · {size}"
+  },
+  "web.history.files": {
+    "one": "{count} archivo",
+    "many": "{count} de archivos",
+    "other": "{count} archivos"
+  },
+  "web.transfers.title": "Transferencias",
+  "web.nearby.title": "Dispositivos cercanos",
+  "web.incoming.accept": "Recibir archivos",
+  "web.incoming.decline": "Rechazar",
+  "web.status.completed": "Completado",
+  "web.settings.save": "Guardar ajustes"
+}
