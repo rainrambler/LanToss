@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>LanToss · Peer-to-peer file transfer on your LAN. No cloud, no accounts, no size limits.</title>
+  <meta name="description" content="LanToss is a free, open-source LAN file transfer tool written in Rust. Send files between Windows, macOS, Linux and Android over post-quantum TLS 1.3 — no cloud, no accounts, no size limits.">
+  <meta property="og:title" content="LanToss — LAN file transfer, straight from device to device">
+  <meta property="og:description" content="Peer-to-peer file transfer on your local network. Post-quantum mTLS, automatic discovery, no size limits, no cloud.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/native-incoming.png">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  <div class="grid-backdrop" aria-hidden="true"></div>
+
+  <!-- ============================= Header ============================= -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="LanToss home">
+        <img src="assets/favicon.svg" width="30" height="30" alt="">
+        <strong>LanToss</strong>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#security">Security</a>
+        <a href="#how">How it works</a>
+        <a href="#platforms">Platforms</a>
+        <a href="#download">Download</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-ghost" href="https://github.com/rainrambler/LanToss" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+        <a class="btn btn-primary" href="#download">Get LanToss</a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile">
+      <a href="#features">Features</a>
+      <a href="#security">Security</a>
+      <a href="#how">How it works</a>
+      <a href="#platforms">Platforms</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/rainrambler/LanToss" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============================= Hero ============================= -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <span class="pill"><span class="live-dot"></span>lantoss/1 protocol · MIT licensed</span>
+          <h1>Files move <span class="accent-text">straight</span><br>from device to device.</h1>
+          <p class="lede">
+            LanToss is a free, open-source transfer tool for your local network.
+            Discover nearby devices automatically and stream files over
+            post-quantum TLS&nbsp;1.3 — <strong>no cloud, no accounts, no size limits.</strong>
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="#download">Download now</a>
+            <a class="btn btn-ghost btn-lg" href="#how">See how it works</a>
+          </div>
+          <ul class="hero-points">
+            <li>Windows · macOS · Linux · Android</li>
+            <li>End-to-end over mTLS, ML-KEM-768</li>
+            <li>Files never leave your LAN</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="transfer-card">
+            <div class="transfer-head">
+              <span class="tc-device"><span class="live-dot"></span>My-Laptop</span>
+              <span class="tc-to">→ iPhone@192.168.1.42</span>
+            </div>
+            <div class="transfer-file">
+              <span class="tc-icon">📄</span>
+              <div class="tc-meta">
+                <strong>quarterly-report.pdf</strong>
+                <span>48.2 MB · 12.6 MB/s</span>
+              </div>
+              <span class="tc-pct" id="tcPct">0%</span>
+            </div>
+            <div class="transfer-bar"><div class="transfer-fill" id="tcFill"></div></div>
+            <div class="transfer-tags">
+              <span class="tag">TLS 1.3</span>
+              <span class="tag">ML-KEM-768</span>
+              <span class="tag">SHA-256 pinned</span>
+            </div>
+          </div>
+          <div class="hero-glow" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= Features ============================= -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>Everything you need, nothing you don't</h2>
+          <p>One Rust core powers the desktop app, the browser UI, the CLI and the Android app.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon">📡</div>
+            <h3>Automatic discovery</h3>
+            <p>Devices on the same network find each other over UDP multicast, broadcasting every 2 seconds. Firewalls in the way? Enter the IP manually and pair.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">⚡</div>
+            <h3>Stream, don't wait</h3>
+            <p>Files are read and sent as they go, written to <code>.lantoss-part</code> and renamed atomically on completion. Big videos? No problem.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">🗂️</div>
+            <h3>Files, folders & text</h3>
+            <p>Send whole folders with relative structure preserved, or paste a text snippet — the receiver gets a one-tap copy plus a saved <code>.txt</code>.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">🪟</div>
+            <h3>Native &amp; web UI</h3>
+            <p>A native eframe/egui window with drag &amp; drop and system pickers — or open the browser UI at <code>localhost:53318</code> for live SSE progress.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">⌨️</div>
+            <h3>CLI sending</h3>
+            <p><code>lantoss send --to 192.168.1.23 ./photos</code> is all it takes. Script your transfers with <code>--message</code> and <code>--wait</code>.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">✅</div>
+            <h3>You stay in control</h3>
+            <p>Nothing is written until the receiver accepts. Trust a device once and future transfers auto-accept. The last 100 transfers stay in local history only.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= Security ============================= -->
+    <section class="section section-alt" id="security">
+      <div class="container">
+        <div class="section-head">
+          <h2>Security designed for the next decade</h2>
+          <p>LanToss hardens every hop with a post-quantum TLS stack — not just transport encryption.</p>
+        </div>
+        <div class="security-grid">
+          <div class="security-list">
+            <div class="security-item">
+              <h3><span class="check">🔒</span>Post-quantum mutual TLS</h3>
+              <p>Every instance generates its own <strong>ML-DSA-65</strong> self-signed certificate, and client certificates are mandatory on both ends.</p>
+            </div>
+            <div class="security-item">
+              <h3><span class="check">🛡️</span>Quantum-safe key exchange</h3>
+              <p>TLS 1.3 only, over <strong>X25519MLKEM768</strong> (ML-KEM-768 + X25519). TLS 1.2 and classical-only key exchange are disabled outright.</p>
+            </div>
+            <div class="security-item">
+              <h3><span class="check">📌</span>Fingerprint pinning (TOFU)</h3>
+              <p>The peer's SHA-256 certificate fingerprint is pinned on first contact and rejected if it ever changes — no silent MITM.</p>
+            </div>
+            <div class="security-item">
+              <h3><span class="check">🚫</span>No cloud, ever</h3>
+              <p>No accounts, no telemetry, no third-party servers. Files travel only between the two devices on your network.</p>
+            </div>
+          </div>
+          <aside class="security-panel">
+            <div class="panel-title">Local UI, hardened</div>
+            <ul>
+              <li>Web UI binds to <code>127.0.0.1</code> only</li>
+              <li><code>/api/*</code> requires the random <code>X-LanToss-Token</code> generated at startup</li>
+              <li>Path traversal blocked: absolute paths, <code>..</code>, drive letters and dangerous filenames are rejected</li>
+              <li>Writes stay inside the per-session directory</li>
+            </ul>
+            <a class="link-arrow" href="https://github.com/rainrambler/LanToss/blob/main/docs/POST-QUANTUM.md" target="_blank" rel="noopener">Read the post-quantum design →</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= How it works ============================= -->
+    <section class="section" id="how">
+      <div class="container">
+        <div class="section-head">
+          <h2>Up and running in three steps</h2>
+          <p>Install on both devices. LanToss does the discovery, handshake and streaming for you.</p>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num">1</span>
+            <h3>Start LanToss</h3>
+            <p>Launch the app on both devices. They announce themselves over the LAN automatically.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">2</span>
+            <h3>Pick a receiver &amp; files</h3>
+            <p>Choose the target device, drag in files, folders or text, and hit send.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">3</span>
+            <h3>Confirm &amp; stream</h3>
+            <p>The receiver accepts once, then files stream directly to disk with live speed and ETA.</p>
+          </li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-head"><span>Prefer the terminal?</span></div>
+<pre><code><span class="c"># Send a folder to a discovered peer</span>
+lantoss send --to 192.168.1.23 ./photos
+
+<span class="c"># Custom port, message, and wait timeout</span>
+lantoss send --to 192.168.1.23:54317 --message "Project files" \
+  --wait 120 ./docs ./README.md</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= Screenshots ============================= -->
+    <section class="section section-alt" id="screenshots">
+      <div class="container">
+        <div class="section-head">
+          <h2>A native feel on every screen</h2>
+          <p>Desktop windows, phone screens and a browser — all driving the same transfer core.</p>
+        </div>
+        <figure class="shot shot-main">
+          <img src="assets/native-incoming.png" alt="LanToss desktop incoming transfer dialog" loading="lazy">
+          <figcaption>Incoming transfer with fingerprint verification</figcaption>
+        </figure>
+        <div class="shot-row">
+          <figure class="shot">
+            <img src="assets/native-ui.png" alt="LanToss native desktop interface" loading="lazy">
+            <figcaption>Native desktop UI (egui)</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="assets/android-ui.png" alt="LanToss Android app interface" loading="lazy">
+            <figcaption>Android app</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= Platforms ============================= -->
+    <section class="section" id="platforms">
+      <div class="container">
+        <div class="section-head">
+          <h2>Platform support</h2>
+          <p>Rust 1.95+, edition 2024 — one core, four front-ends.</p>
+        </div>
+        <div class="table-wrap">
+          <table class="platform-table">
+            <thead>
+              <tr><th>Platform</th><th>Status</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Windows 10/11</td><td><span class="status ok">Tested</span></td><td>Native egui + web UI + CLI</td></tr>
+              <tr><td>macOS</td><td><span class="status ok">Tested</span></td><td>Native egui + web UI + CLI, universal binary</td></tr>
+              <tr><td>Linux</td><td><span class="status warn">Same code path</span></td><td>Needs desktop dependencies (OpenGL / GTK)</td></tr>
+              <tr><td>Android 8.0+</td><td><span class="status ok">Tested</span></td><td>arm64-v8a / x86_64 APK, foreground service</td></tr>
+              <tr><td>iOS 16+</td><td><span class="status todo">Planned</span></td><td>Rust static library + Swift shell + WKWebView</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= Download ============================= -->
+    <section class="section section-alt" id="download">
+      <div class="container">
+        <div class="section-head">
+          <h2>Get LanToss</h2>
+          <p>Free and open source under the MIT license. Grab a build or compile it yourself.</p>
+        </div>
+        <div class="download-grid">
+          <a class="dl-card" href="https://github.com/rainrambler/LanToss/releases/latest" target="_blank" rel="noopener">
+            <span class="dl-os">🪟</span>
+            <h3>Windows</h3>
+            <p>Windows 10/11 · x64 portable EXE</p>
+            <span class="dl-link">Download →</span>
+          </a>
+          <a class="dl-card" href="https://github.com/rainrambler/LanToss/releases/latest" target="_blank" rel="noopener">
+            <span class="dl-os">🍎</span>
+            <h3>macOS</h3>
+            <p>Universal .app · Apple Silicon + Intel</p>
+            <span class="dl-link">Download →</span>
+          </a>
+          <a class="dl-card" href="https://github.com/rainrambler/LanToss/releases/latest" target="_blank" rel="noopener">
+            <span class="dl-os">🤖</span>
+            <h3>Android</h3>
+            <p>Android 8.0+ · arm64-v8a / x86_64 APK</p>
+            <span class="dl-link">Download →</span>
+          </a>
+          <a class="dl-card" href="https://github.com/rainrambler/LanToss#quick-start" target="_blank" rel="noopener">
+            <span class="dl-os">🦀</span>
+            <h3>Build from source</h3>
+            <p><code>git clone</code> · <code>cargo build --release</code></p>
+            <span class="dl-link">Read the guide →</span>
+          </a>
+        </div>
+        <p class="download-note">
+          Pushing a <code>v*</code> tag publishes Windows, macOS and Android artifacts on the
+          <a href="https://github.com/rainrambler/LanToss/releases" target="_blank" rel="noopener">GitHub Releases</a> page.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================= Footer ============================= -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="#top"><img src="assets/favicon.svg" width="26" height="26" alt=""><strong>LanToss</strong></a>
+        <p>Peer-to-peer file transfer on your LAN.<br>No cloud, no accounts, no size limits.</p>
+      </div>
+      <nav class="footer-col" aria-label="Project">
+        <h4>Project</h4>
+        <a href="#features">Features</a>
+        <a href="#security">Security</a>
+        <a href="#platforms">Platforms</a>
+        <a href="https://github.com/rainrambler/LanToss/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+      </nav>
+      <nav class="footer-col" aria-label="Resources">
+        <h4>Resources</h4>
+        <a href="https://github.com/rainrambler/LanToss/blob/main/docs/PROTOCOL.md" target="_blank" rel="noopener">Protocol spec</a>
+        <a href="https://github.com/rainrambler/LanToss/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture</a>
+        <a href="https://github.com/rainrambler/LanToss/blob/main/docs/TROUBLESHOOTING.md" target="_blank" rel="noopener">Troubleshooting</a>
+        <a href="https://github.com/rainrambler/LanToss/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+      </nav>
+      <nav class="footer-col" aria-label="Community">
+        <h4>Community</h4>
+        <a href="https://github.com/rainrambler/LanToss" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/rainrambler/LanToss/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="https://github.com/rainrambler/LanToss/blob/main/SECURITY.md" target="_blank" rel="noopener">Report a vulnerability</a>
+      </nav>
+    </div>
+    <div class="container footer-bottom">
+      <span>MIT © 2026 LanToss contributors</span>
+      <span>Inspired by <a href="https://landrop.app/" target="_blank" rel="noopener">LANDrop</a> and <a href="https://localsend.org/" target="_blank" rel="noopener">LocalSend</a> · built with Rust, egui &amp; rustls</span>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
