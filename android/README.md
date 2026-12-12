@@ -7,7 +7,7 @@ protocol implementation.
 ## Requirements
 
 - Android SDK 36
-- Android NDK 28
+- Android NDK 28 (CMake and Ninja from the SDK are used by `aws-lc-sys`)
 - JDK 17+
 - Rust `aarch64-linux-android` and `x86_64-linux-android` targets
 - Gradle 9.4.1 (the checked-in wrapper downloads it on first use)

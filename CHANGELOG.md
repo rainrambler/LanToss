@@ -19,6 +19,12 @@ All notable changes are documented here. This project follows
   is also stored as a `.txt` in the receive folder. Peers that predate the field
   simply receive a `.txt`, so mixed-version transfers keep working. The switch
   exists in both the browser UI and the native egui window.
+- Post-quantum transport: peer connections are now TLS 1.3 only with
+  X25519MLKEM768 key exchange (ML-KEM-768 + X25519) and ML-DSA-65 self-signed
+  device certificates. The rustls provider exposes only ML-DSA-65 and 256-bit
+  AEAD suites, so TLS 1.2, ECDSA/RSA/Ed25519 and classical key exchange cannot
+  be negotiated. Existing ECDSA identities are regenerated; old certificates and
+  pinned fingerprints are intentionally not migrated.
 - Windows executables embed `assets/lantoss.ico`, so Explorer, the taskbar and
   the native window all show the LanToss icon instead of the generic Rust icon.
 - macOS: `scripts/build-macos.sh` packages the release build into a signed
@@ -31,17 +37,15 @@ All notable changes are documented here. This project follows
 
 ### Fixed
 
-- Android cross-builds no longer fail while assembling `ring`'s pregenerated
-  `.S` files: `android/build-rust.ps1` now points `TEMP`/`TMP`/`TMPDIR` at a
-  writable directory inside `target/` for the Rust build. NDK clang creates a
-  temporary preprocessed `.s` file there and otherwise fails with
-  `unable to make temporary file: Permission denied` when the inherited temp
-  directory is not writable by the build's child processes.
-- Android cross-builds no longer fail in `ring`'s build script: the NDK's
-  compiler and archiver are now exported as `CC_<triple>`/`AR_<triple>` next to
-  the linker. `cc` looks for `<triple>-clang` and `<triple>-ar` on `PATH`, which
-  the NDK does not provide; the release workflow now matches
-  `android/build-rust.ps1`.
+- Android cross-builds no longer fail while compiling AWS-LC: `android/build-rust.ps1`
+  points `TEMP`/`TMP`/`TMPDIR` at a writable directory inside `target/` and
+  selects the SDK's Ninja generator for `aws-lc-sys`' CMake build. Otherwise
+  clang can fail with `unable to make temporary file: Permission denied` when
+  the inherited temp directory is not writable by the build's child processes.
+- Android cross-builds of `aws-lc-sys` now export the NDK root and the NDK's
+  compiler and archiver as `ANDROID_NDK_ROOT`, `CC_<triple>` and `AR_<triple>`.
+  CMake and the NDK do not provide `<triple>-clang`/`<triple>-ar` on `PATH`, so
+  the release workflow now matches `android/build-rust.ps1`.
 - The native desktop window now talks to the real system clipboard. eframe was
   built with `default-features = false` and without its `clipboard` feature, so
   egui fell back to an in-process buffer: Ctrl+V could not paste text copied

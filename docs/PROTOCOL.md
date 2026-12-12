@@ -1,11 +1,11 @@
 # LanToss protocol `lantoss/1`
 
-LanToss uses HTTPS with mutual TLS on port `53317`. There is no plaintext peer
-API and no cloud relay.
+LanToss uses HTTPS (TLS 1.3) with post-quantum mutual TLS on port `53317`.
+There is no plaintext peer API and no cloud relay.
 
 ## Identity
 
-Every installation creates a self-signed certificate and a stable device ID.
+Every installation creates a self-signed ML-DSA-65 certificate and a stable device ID.
 The certificate fingerprint is the SHA-256 of the DER certificate, formatted as
 uppercase colon-separated hex.
 
@@ -13,6 +13,23 @@ uppercase colon-separated hex.
 - Later connections with a different fingerprint are rejected.
 - Client certificates are mandatory on every peer connection.
 - `lantoss/1` is intentionally not compatible with LocalSend or LANDrop.
+
+## Cryptography
+
+`lantoss/1` is post-quantum only. There is no classical fallback:
+
+| Purpose | Algorithm |
+| --- | --- |
+| Protocol version | TLS 1.3 only (TLS 1.2 disabled) |
+| Key exchange | X25519MLKEM768 (ML-KEM-768 + X25519 hybrid) |
+| Identity / handshake signatures | ML-DSA-65 (FIPS 204) |
+| Record protection | AES-256-GCM or ChaCha20-Poly1305 |
+| Certificate fingerprint | SHA-256 of the DER certificate |
+
+The peer API and client both pin X25519MLKEM768, ML-DSA-65 and 256-bit AEAD
+suites in the rustls provider. Peers built with the old ECDSA identity must
+generate a new certificate; existing identities and peer fingerprints are not
+migrated. See [POST-QUANTUM.md](POST-QUANTUM.md) for the migration design.
 
 ## Discovery
 

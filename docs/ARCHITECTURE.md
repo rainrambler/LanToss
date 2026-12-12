@@ -31,8 +31,9 @@ Android
   multicast.
 - `src/client.rs` is a small hyper HTTP/1.1 over rustls client with certificate
   pinning.
-- `src/tls.rs` creates and loads self-signed certificates and the pinned
-  verifier.
+- `src/tls.rs` creates and loads self-signed ML-DSA-65 certificates and the
+  pinned verifier. The rustls provider exposes only TLS 1.3,
+  X25519MLKEM768 and ML-DSA-65; TLS 1.2 and classical key exchange are disabled.
 - `src/config.rs` handles settings, identity, trusted peers and path fallbacks.
 - `src/scan.rs` expands files and directories into `LocalFile` entries.
 

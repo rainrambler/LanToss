@@ -45,6 +45,8 @@ Out of scope:
 
 - peer API requires a client certificate;
 - unknown fingerprints are rejected after first use;
+- transport is post-quantum: TLS 1.3 with X25519MLKEM768 key exchange and
+  ML-DSA-65 certificates, with no TLS 1.2 or classical-only fallback;
 - the local UI binds to `127.0.0.1` and requires `X-LanToss-Token`;
 - download paths are confined to a per-transfer directory;
 - no telemetry or cloud services are used.

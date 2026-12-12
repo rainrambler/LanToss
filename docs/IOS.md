@@ -14,7 +14,7 @@
 | 模块 | iOS 可用性 | 说明 |
 | --- | --- | --- |
 | `src/http.rs`（hyper 服务） | ✅ 直接可用 | 监听 `0.0.0.0:53317` 与 `127.0.0.1:53318`，iOS 允许 |
-| `src/tls.rs`（rcgen + rustls/ring） | ✅ 直接可用 | 自签名证书写在沙盒里，不依赖钥匙串 |
+| `src/tls.rs`（rcgen + rustls/aws-lc-rs） | ✅ 直接可用 | ML-DSA-65 后量子自签名证书写在沙盒里，不依赖钥匙串 |
 | `src/client.rs` / `src/state.rs` / `src/util.rs` | ✅ 直接可用 | 纯 Rust，无平台依赖 |
 | `src/web/*`（内嵌界面） | ✅ 直接可用 | WKWebView 指向 `http://127.0.0.1:<port>/` |
 | `src/discovery.rs`（UDP 组播） | ⚠️ 受限 | 需要 `com.apple.developer.networking.multicast` 权限；拿不到就走 Bonjour |
@@ -324,8 +324,8 @@ xcodebuild -create-xcframework \
 ```
 
 Xcode 侧：把 `LanToss.xcframework` 拖进 target，并在 Build Settings 里补链接
-`Security.framework`（`ring` 的随机数走 `SecRandomCopyBytes`）。若链接报未定义符号，
-再补 `-lc++`、`-framework CoreFoundation`。
+`Security.framework`（系统随机数）。`aws-lc-sys` 通过 CMake 交叉编译，构建机需安装
+CMake 并选中对应的 iOS SDK；若链接报未定义符号，再补 `-lc++`、`-framework CoreFoundation`。
 
 ---
 
