@@ -4,10 +4,10 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{bail, Context, Result};
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use anyhow::{Context, Result, bail};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use crate::model::{valid_device_type, DeviceInfo, DEFAULT_API_PORT, DEFAULT_UI_PORT};
+use crate::model::{DEFAULT_API_PORT, DEFAULT_UI_PORT, DeviceInfo, valid_device_type};
 use crate::util::normalize_alias;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -281,10 +281,10 @@ impl AppPaths {
     }
 
     pub fn load_identity(&self) -> Result<Identity> {
-        if let Some(identity) = read_json::<Identity>(&self.identity) {
-            if uuid::Uuid::parse_str(&identity.id).is_ok() {
-                return Ok(identity);
-            }
+        if let Some(identity) = read_json::<Identity>(&self.identity)
+            && uuid::Uuid::parse_str(&identity.id).is_ok()
+        {
+            return Ok(identity);
         }
         let identity = Identity::default();
         write_json_atomic(&self.identity, &identity)?;

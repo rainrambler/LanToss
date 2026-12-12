@@ -3,11 +3,11 @@
 use std::io::Write;
 use std::net::IpAddr;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand};
 use futures_util::StreamExt;
 use http_body_util::StreamBody;
@@ -18,10 +18,10 @@ use tracing_subscriber::EnvFilter;
 use lantoss::client::{self, LocalIdentity, PeerTarget};
 use lantoss::config::{AppPaths, Settings};
 use lantoss::http::{self, ServerOptions};
-use lantoss::i18n::{pick, pick_owned, Lang};
+use lantoss::i18n::{Lang, pick, pick_owned};
 use lantoss::model::{
-    CompleteResponse, DeviceInfo, FileMeta, RemoteStatus, TransferRequest, TransferStatus,
-    PROTOCOL, VERSION,
+    CompleteResponse, DeviceInfo, FileMeta, PROTOCOL, RemoteStatus, TransferRequest,
+    TransferStatus, VERSION,
 };
 use lantoss::scan::collect_local_files;
 use lantoss::state::AppState;
@@ -137,12 +137,12 @@ fn attach_parent_console() -> bool {
         GENERIC_READ, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE,
     };
     use windows_sys::Win32::Storage::FileSystem::{
-        CreateFileW, GetFileType, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_SHARE_WRITE,
-        FILE_TYPE_DISK, FILE_TYPE_PIPE, OPEN_EXISTING,
+        CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_TYPE_DISK,
+        FILE_TYPE_PIPE, GetFileType, OPEN_EXISTING,
     };
     use windows_sys::Win32::System::Console::{
-        AttachConsole, GetConsoleWindow, GetStdHandle, SetStdHandle, ATTACH_PARENT_PROCESS,
-        STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+        ATTACH_PARENT_PROCESS, AttachConsole, GetConsoleWindow, GetStdHandle, STD_ERROR_HANDLE,
+        STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, SetStdHandle,
     };
 
     let is_redirected = |handle: HANDLE| {
@@ -202,7 +202,7 @@ fn attach_parent_console() -> bool {
 
 #[cfg(windows)]
 fn show_error_dialog(message: &str) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
 
     let message = wide(message);
     let title = wide("LanToss");
@@ -394,18 +394,18 @@ async fn run() -> Result<()> {
         }
     }
 
-    if !cli.common.no_open {
-        if let Err(err) = webbrowser::open(&ui_url) {
-            tracing::warn!("could not open the browser: {err}");
-            println!(
-                "  {}\n",
-                pick_owned(
-                    lang,
-                    format!("请手动打开：{ui_url}"),
-                    format!("Open this URL manually: {ui_url}")
-                )
-            );
-        }
+    if !cli.common.no_open
+        && let Err(err) = webbrowser::open(&ui_url)
+    {
+        tracing::warn!("could not open the browser: {err}");
+        println!(
+            "  {}\n",
+            pick_owned(
+                lang,
+                format!("请手动打开：{ui_url}"),
+                format!("Open this URL manually: {ui_url}")
+            )
+        );
     }
 
     tokio::signal::ctrl_c().await.context("监听退出信号失败")?;
@@ -462,14 +462,12 @@ fn print_info(
 }
 
 async fn detect_local_ip() -> IpAddr {
-    if let Ok(socket) = tokio::net::UdpSocket::bind("0.0.0.0:0").await {
-        if socket.connect("8.8.8.8:80").await.is_ok() {
-            if let Ok(addr) = socket.local_addr() {
-                if !addr.ip().is_loopback() {
-                    return addr.ip();
-                }
-            }
-        }
+    if let Ok(socket) = tokio::net::UdpSocket::bind("0.0.0.0:0").await
+        && socket.connect("8.8.8.8:80").await.is_ok()
+        && let Ok(addr) = socket.local_addr()
+        && !addr.ip().is_loopback()
+    {
+        return addr.ip();
     }
 
     // Isolated LAN without a default route: hostname resolution often still
@@ -477,14 +475,14 @@ async fn detect_local_ip() -> IpAddr {
     if let Ok(name) = hostname::get().and_then(|name| {
         name.into_string()
             .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "hostname"))
-    }) {
-        if let Ok(addrs) = tokio::net::lookup_host((name.as_str(), 0)).await {
-            for addr in addrs {
-                if let IpAddr::V4(ip) = addr.ip() {
-                    if !ip.is_loopback() && !ip.is_unspecified() {
-                        return IpAddr::V4(ip);
-                    }
-                }
+    }) && let Ok(addrs) = tokio::net::lookup_host((name.as_str(), 0)).await
+    {
+        for addr in addrs {
+            if let IpAddr::V4(ip) = addr.ip()
+                && !ip.is_loopback()
+                && !ip.is_unspecified()
+            {
+                return IpAddr::V4(ip);
             }
         }
     }

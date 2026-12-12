@@ -12,7 +12,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use jni_sys::{jclass, jint, jstring, JNIEnv};
+use jni_sys::{JNIEnv, jclass, jint, jstring};
 use tokio::runtime::Runtime;
 
 use crate::config::AppPaths;

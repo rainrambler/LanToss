@@ -10,7 +10,7 @@ use tokio::net::UdpSocket;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
-use crate::model::{DiscoveryPacket, DISCOVERY_GROUP, DISCOVERY_PORT};
+use crate::model::{DISCOVERY_GROUP, DISCOVERY_PORT, DiscoveryPacket};
 use crate::state::AppState;
 
 pub fn spawn(state: Arc<AppState>, shutdown: CancellationToken) -> Option<JoinHandle<()>> {
@@ -78,11 +78,10 @@ async fn run(state: Arc<AppState>, socket: UdpSocket, shutdown: CancellationToke
             received = socket.recv_from(&mut buf) => {
                 match received {
                     Ok((len, from)) => {
-                        if let Ok(packet) = serde_json::from_slice::<DiscoveryPacket>(&buf[..len]) {
-                            if packet.magic == crate::model::PROTOCOL {
+                        if let Ok(packet) = serde_json::from_slice::<DiscoveryPacket>(&buf[..len])
+                            && packet.magic == crate::model::PROTOCOL {
                                 state.note_discovered(packet.device, from.ip());
                             }
-                        }
                     }
                     Err(err) => {
                         tracing::debug!("接收发现广播失败: {err}");

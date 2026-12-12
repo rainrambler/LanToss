@@ -7,18 +7,18 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
+use std::sync::Arc;
 #[cfg(windows)]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use eframe::egui::{
     self, Align, Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId,
     Frame, Id, Layout, Margin, RichText, ScrollArea, Sense, Stroke, TextStyle, Vec2,
 };
-use futures_util::{stream, StreamExt};
+use futures_util::{StreamExt, stream};
 use http_body_util::StreamBody;
 use hyper::body::{Bytes, Frame as BodyFrame};
 #[cfg(windows)]
@@ -27,12 +27,12 @@ use tokio::runtime::Handle;
 use tokio_util::io::ReaderStream;
 
 use crate::client;
-use crate::i18n::{pick, pick_owned, Lang};
+use crate::i18n::{Lang, pick, pick_owned};
 use crate::model::{
-    Direction, FileMeta, SettingsPatch, Snapshot, TransferStatus, TransferView, KIND_TEXT,
-    MAX_TEXT_BYTES,
+    Direction, FileMeta, KIND_TEXT, MAX_TEXT_BYTES, SettingsPatch, Snapshot, TransferStatus,
+    TransferView,
 };
-use crate::scan::{collect_local_files, LocalFile};
+use crate::scan::{LocalFile, collect_local_files};
 use crate::state::AppState;
 use crate::util::{display_fingerprint, human_bytes, human_speed};
 
@@ -650,19 +650,18 @@ impl NativeApp {
             })
             .map(|transfer| transfer.id.clone())
             .collect();
-        if let Some(current) = &self.incoming_id {
-            if !pending.contains(current) {
-                self.incoming_id = None;
-            }
+        if let Some(current) = &self.incoming_id
+            && !pending.contains(current)
+        {
+            self.incoming_id = None;
         }
-        if self.incoming_id.is_none() {
-            if let Some(next) = pending
+        if self.incoming_id.is_none()
+            && let Some(next) = pending
                 .into_iter()
                 .find(|id| !self.dismissed_incoming.contains(id))
-            {
-                self.trust_incoming = false;
-                self.incoming_id = Some(next);
-            }
+        {
+            self.trust_incoming = false;
+            self.incoming_id = Some(next);
         }
     }
 }
@@ -2254,13 +2253,12 @@ impl NativeApp {
                     });
                 });
             });
-        if browse {
-            if let Some(path) = rfd::FileDialog::new()
+        if browse
+            && let Some(path) = rfd::FileDialog::new()
                 .set_directory(&self.settings_download_dir)
                 .pick_folder()
-            {
-                self.settings_download_dir = path.display().to_string();
-            }
+        {
+            self.settings_download_dir = path.display().to_string();
         }
         if let Some(text) = copy {
             ctx.copy_text(text);

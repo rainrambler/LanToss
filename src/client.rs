@@ -8,7 +8,7 @@ use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full};
 use hyper::body::Body;
@@ -16,15 +16,15 @@ use hyper::header::{CONTENT_LENGTH, CONTENT_TYPE, HOST, USER_AGENT};
 use hyper::{Method, Request};
 use hyper_util::rt::TokioIo;
 use rustls::pki_types::ServerName;
-use serde::de::DeserializeOwned;
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
 
 use crate::model::{
-    CompleteResponse, DeviceInfo, RemoteStatus, TransferRequest, PROTOCOL, VERSION,
+    CompleteResponse, DeviceInfo, PROTOCOL, RemoteStatus, TransferRequest, VERSION,
 };
-use crate::tls::{client_config, CertMaterial};
+use crate::tls::{CertMaterial, client_config};
 use crate::util::{authority, fingerprint_der};
 
 /// Read file uploads in large chunks. The previous 4 KiB default turns a

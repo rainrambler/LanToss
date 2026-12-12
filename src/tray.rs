@@ -15,25 +15,25 @@ use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{Arc, mpsc};
 use std::thread::{self, JoinHandle};
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Shell::{
-    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_SETVERSION,
-    NOTIFYICONDATAW, NOTIFYICONDATAW_0, NOTIFYICON_VERSION_4,
+    NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_SETVERSION, NOTIFYICON_VERSION_4,
+    NOTIFYICONDATAW, NOTIFYICONDATAW_0, Shell_NotifyIconW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, CreateIconFromResourceEx, CreatePopupMenu, CreateWindowExW, DefWindowProcW,
-    DestroyIcon, DestroyMenu, DestroyWindow, DispatchMessageW, GetCursorPos, GetMessageW,
-    PostMessageW, PostQuitMessage, RegisterClassW, SetForegroundWindow, ShowWindow,
-    TrackPopupMenuEx, TranslateMessage, UnregisterClassW, CS_DBLCLKS, HICON, HWND_MESSAGE,
-    MF_STRING, MSG, SW_HIDE, SW_RESTORE, TPM_RIGHTBUTTON, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU,
+    AppendMenuW, CS_DBLCLKS, CreateIconFromResourceEx, CreatePopupMenu, CreateWindowExW,
+    DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, DispatchMessageW, GetCursorPos,
+    GetMessageW, HICON, HWND_MESSAGE, MF_STRING, MSG, PostMessageW, PostQuitMessage,
+    RegisterClassW, SW_HIDE, SW_RESTORE, SetForegroundWindow, ShowWindow, TPM_RIGHTBUTTON,
+    TrackPopupMenuEx, TranslateMessage, UnregisterClassW, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU,
     WM_DESTROY, WM_LBUTTONDBLCLK, WM_NULL, WM_RBUTTONUP, WM_USER, WNDCLASSW,
 };
 
-use crate::i18n::{pick, Lang};
+use crate::i18n::{Lang, pick};
 
 const WM_TRAY: u32 = WM_USER + 1;
 const ID_SHOW: usize = 1;
@@ -132,8 +132,10 @@ unsafe fn restore_window(hwnd: isize) {
     if hwnd == 0 {
         return;
     }
-    ShowWindow(hwnd as HWND, SW_RESTORE);
-    SetForegroundWindow(hwnd as HWND);
+    unsafe {
+        ShowWindow(hwnd as HWND, SW_RESTORE);
+        SetForegroundWindow(hwnd as HWND);
+    }
 }
 
 unsafe extern "system" fn wnd_proc(
@@ -148,10 +150,10 @@ unsafe extern "system" fn wnd_proc(
             match (lparam as u32) & 0xffff {
                 WM_LBUTTONDBLCLK => STATE.with(|slot| {
                     if let Some(state) = slot.borrow().as_ref() {
-                        restore_window(state.main_hwnd);
+                        unsafe { restore_window(state.main_hwnd) };
                     }
                 }),
-                WM_RBUTTONUP => show_menu(hwnd),
+                WM_RBUTTONUP => unsafe { show_menu(hwnd) },
                 _ => {}
             }
             0
@@ -160,7 +162,7 @@ unsafe extern "system" fn wnd_proc(
             match wparam & 0xffff {
                 ID_SHOW => STATE.with(|slot| {
                     if let Some(state) = slot.borrow().as_ref() {
-                        restore_window(state.main_hwnd);
+                        unsafe { restore_window(state.main_hwnd) };
                     }
                 }),
                 ID_EXIT => STATE.with(|slot| {
@@ -169,8 +171,10 @@ unsafe extern "system" fn wnd_proc(
                         // see the flag and let the close through instead of
                         // hiding the window again.
                         state.exit_requested.store(true, Ordering::SeqCst);
-                        restore_window(state.main_hwnd);
-                        PostMessageW(state.main_hwnd as HWND, WM_CLOSE, 0, 0);
+                        unsafe {
+                            restore_window(state.main_hwnd);
+                            PostMessageW(state.main_hwnd as HWND, WM_CLOSE, 0, 0);
+                        }
                     }
                 }),
                 _ => {}
@@ -180,43 +184,47 @@ unsafe extern "system" fn wnd_proc(
         // Version-4 icons may deliver the context-menu message instead of
         // WM_RBUTTONUP; both paths open the same menu.
         WM_CONTEXTMENU => {
-            show_menu(hwnd);
+            unsafe { show_menu(hwnd) };
             0
         }
         WM_DESTROY => {
-            PostQuitMessage(0);
+            unsafe { PostQuitMessage(0) };
             0
         }
-        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+        _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
     }
 }
 
 unsafe fn show_menu(hwnd: HWND) {
     let mut point = POINT::default();
-    if GetCursorPos(&mut point) == 0 {
+    if unsafe { GetCursorPos(&mut point) } == 0 {
         return;
     }
     // Windows keeps popup menus open unless the owner window is foregrounded
     // first, and a trailing null message is needed to dismiss the menu.
-    SetForegroundWindow(hwnd);
-    let menu = CreatePopupMenu();
+    unsafe { SetForegroundWindow(hwnd) };
+    let menu = unsafe { CreatePopupMenu() };
     if menu.is_null() {
         return;
     }
     STATE.with(|slot| {
         if let Some(state) = slot.borrow().as_ref() {
-            AppendMenuW(menu, MF_STRING, ID_SHOW, state.show_text.as_ptr());
-            AppendMenuW(menu, MF_STRING, ID_EXIT, state.exit_text.as_ptr());
+            unsafe {
+                AppendMenuW(menu, MF_STRING, ID_SHOW, state.show_text.as_ptr());
+                AppendMenuW(menu, MF_STRING, ID_EXIT, state.exit_text.as_ptr());
+            }
         }
     });
-    TrackPopupMenuEx(menu, TPM_RIGHTBUTTON, point.x, point.y, hwnd, ptr::null());
-    DestroyMenu(menu);
-    PostMessageW(hwnd, WM_NULL, 0, 0);
+    unsafe {
+        TrackPopupMenuEx(menu, TPM_RIGHTBUTTON, point.x, point.y, hwnd, ptr::null());
+        DestroyMenu(menu);
+        PostMessageW(hwnd, WM_NULL, 0, 0);
+    }
 }
 
 unsafe fn create_icon_window() -> Option<HWND> {
     let class = wide(CLASS);
-    let instance = GetModuleHandleW(ptr::null());
+    let instance = unsafe { GetModuleHandleW(ptr::null()) };
     let wc = WNDCLASSW {
         style: CS_DBLCLKS,
         lpfnWndProc: Some(wnd_proc),
@@ -224,45 +232,51 @@ unsafe fn create_icon_window() -> Option<HWND> {
         lpszClassName: class.as_ptr(),
         ..Default::default()
     };
-    if RegisterClassW(&wc) == 0 {
+    if unsafe { RegisterClassW(&wc) } == 0 {
         tracing::warn!("无法注册托盘窗口类");
         return None;
     }
-    let hwnd = CreateWindowExW(
-        0,
-        class.as_ptr(),
-        ptr::null(),
-        0,
-        0,
-        0,
-        0,
-        0,
-        HWND_MESSAGE,
-        ptr::null_mut(),
-        instance,
-        ptr::null(),
-    );
+    let hwnd = unsafe {
+        CreateWindowExW(
+            0,
+            class.as_ptr(),
+            ptr::null(),
+            0,
+            0,
+            0,
+            0,
+            0,
+            HWND_MESSAGE,
+            ptr::null_mut(),
+            instance,
+            ptr::null(),
+        )
+    };
     if hwnd.is_null() {
         tracing::warn!("无法创建托盘消息窗口");
-        UnregisterClassW(class.as_ptr(), instance);
+        unsafe { UnregisterClassW(class.as_ptr(), instance) };
         return None;
     }
 
     // Version 3 means the DIB carries a 32bpp alpha channel; ask for a
     // 16x16 tray-sized copy instead of the default 32x32 resource size.
-    let icon = CreateIconFromResourceEx(
-        ICON_DIB.as_ptr(),
-        ICON_DIB.len() as u32,
-        1,
-        0x0003_0000,
-        16,
-        16,
-        0,
-    );
+    let icon = unsafe {
+        CreateIconFromResourceEx(
+            ICON_DIB.as_ptr(),
+            ICON_DIB.len() as u32,
+            1,
+            0x0003_0000,
+            16,
+            16,
+            0,
+        )
+    };
     if icon.is_null() {
         tracing::warn!("无法从应用图标创建托盘图标");
-        DestroyWindow(hwnd);
-        UnregisterClassW(class.as_ptr(), instance);
+        unsafe {
+            DestroyWindow(hwnd);
+            UnregisterClassW(class.as_ptr(), instance);
+        }
         return None;
     }
     ICON.with(|slot| *slot.borrow_mut() = icon);
@@ -281,12 +295,14 @@ unsafe fn create_icon_window() -> Option<HWND> {
         szTip: tip,
         ..Default::default()
     };
-    if Shell_NotifyIconW(NIM_ADD, &data) == 0 {
+    if unsafe { Shell_NotifyIconW(NIM_ADD, &data) } == 0 {
         tracing::warn!("无法添加托盘图标");
-        DestroyIcon(icon);
-        ICON.with(|slot| *slot.borrow_mut() = ptr::null_mut());
-        DestroyWindow(hwnd);
-        UnregisterClassW(class.as_ptr(), instance);
+        unsafe {
+            DestroyIcon(icon);
+            ICON.with(|slot| *slot.borrow_mut() = ptr::null_mut());
+            DestroyWindow(hwnd);
+            UnregisterClassW(class.as_ptr(), instance);
+        }
         return None;
     }
     let version = NOTIFYICONDATAW {
@@ -299,7 +315,7 @@ unsafe fn create_icon_window() -> Option<HWND> {
         },
         ..Default::default()
     };
-    Shell_NotifyIconW(NIM_SETVERSION, &version);
+    unsafe { Shell_NotifyIconW(NIM_SETVERSION, &version) };
     Some(hwnd)
 }
 
@@ -310,7 +326,7 @@ unsafe fn remove_icon(hwnd: HWND) {
         uID: 1,
         ..Default::default()
     };
-    Shell_NotifyIconW(NIM_DELETE, &data);
+    unsafe { Shell_NotifyIconW(NIM_DELETE, &data) };
 }
 
 fn wide(value: &str) -> Vec<u16> {

@@ -186,14 +186,12 @@ pub fn parse_target(input: &str, default_port: u16) -> Option<(String, u16)> {
         return Some((host.to_string(), port));
     }
 
-    if value.matches(':').count() == 1 {
-        if let Some((host, port)) = value.rsplit_once(':') {
-            if !host.is_empty() {
-                if let Ok(port) = port.parse::<u16>() {
-                    return Some((host.to_string(), port));
-                }
-            }
-        }
+    if value.matches(':').count() == 1
+        && let Some((host, port)) = value.rsplit_once(':')
+        && !host.is_empty()
+        && let Ok(port) = port.parse::<u16>()
+    {
+        return Some((host.to_string(), port));
     }
 
     Some((value.to_string(), default_port))

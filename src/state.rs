@@ -6,16 +6,16 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use chrono::Local;
 use tokio::sync::broadcast;
 
 use crate::client::{self, LocalIdentity, PeerTarget};
 use crate::config::{AppPaths, SavedPeer, Settings, TrustedEntry, TrustedStore};
 use crate::model::{
-    CompleteResponse, DeviceInfo, Direction, FileMeta, FileView, LocalDeviceView, PeerView,
-    RemoteStatus, Snapshot, TransferRequest, TransferStatus, TransferView, KIND_TEXT, MAX_FILES,
-    MAX_TEXT_BYTES, PROTOCOL, VERSION,
+    CompleteResponse, DeviceInfo, Direction, FileMeta, FileView, KIND_TEXT, LocalDeviceView,
+    MAX_FILES, MAX_TEXT_BYTES, PROTOCOL, PeerView, RemoteStatus, Snapshot, TransferRequest,
+    TransferStatus, TransferView, VERSION,
 };
 use crate::tls::CertMaterial;
 use crate::util::{
@@ -356,10 +356,10 @@ impl AppState {
         }
         {
             let mut peers = self.peers.write().unwrap();
-            if let Some(existing) = peers.get(&info.id) {
-                if !existing.info.fingerprint.eq_ignore_ascii_case(&observed) {
-                    bail!("该设备 ID 的证书指纹已变化，请先在列表中移除旧设备");
-                }
+            if let Some(existing) = peers.get(&info.id)
+                && !existing.info.fingerprint.eq_ignore_ascii_case(&observed)
+            {
+                bail!("该设备 ID 的证书指纹已变化，请先在列表中移除旧设备");
             }
             let entry = PeerEntry {
                 info: info.clone(),
@@ -418,10 +418,10 @@ impl AppState {
         };
         {
             let mut trusted = self.trusted.write().unwrap();
-            if trusted.peers.remove(&peer.info.fingerprint).is_some() {
-                if let Err(err) = self.paths.save_trusted(&trusted) {
-                    tracing::warn!("保存信任列表失败: {err}");
-                }
+            if trusted.peers.remove(&peer.info.fingerprint).is_some()
+                && let Err(err) = self.paths.save_trusted(&trusted)
+            {
+                tracing::warn!("保存信任列表失败: {err}");
             }
         }
         self.save_peers();
@@ -880,10 +880,10 @@ impl AppState {
                 _ => bail!("当前状态不允许上传"),
             }
             let file = entry.view.files.get(index).context("文件序号无效")?;
-            if let Some(length) = content_length {
-                if length != file.size {
-                    bail!("文件长度与声明不一致");
-                }
+            if let Some(length) = content_length
+                && length != file.size
+            {
+                bail!("文件长度与声明不一致");
             }
             let dest = entry
                 .destinations
@@ -1067,10 +1067,10 @@ impl AppState {
             _ => bail!("当前状态不允许上传"),
         }
         let file = entry.view.files.get(index).context("文件序号无效")?;
-        if let Some(length) = content_length {
-            if length != file.size {
-                bail!("文件长度与声明不一致");
-            }
+        if let Some(length) = content_length
+            && length != file.size
+        {
+            bail!("文件长度与声明不一致");
         }
         let target = entry.target.clone().context("设备连接信息缺失")?;
         if let Some(flag) = entry.uploaded.get_mut(index) {

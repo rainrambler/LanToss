@@ -5,7 +5,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use bytes::Bytes;
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Full, StreamBody};
@@ -18,7 +18,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use tokio::io::BufWriter;
 use tokio::net::TcpListener;
-use tokio::sync::{mpsc, Semaphore};
+use tokio::sync::{Semaphore, mpsc};
 use tokio_rustls::TlsAcceptor;
 use tokio_stream::wrappers::ReceiverStream;
 use tokio_util::sync::CancellationToken;
@@ -30,7 +30,7 @@ use crate::model::{
     AcceptRequest, AddPeerRequest, CreateOutgoingRequest, SettingsPatch, Snapshot, TransferRequest,
 };
 use crate::state::AppState;
-use crate::tls::{server_config, CertMaterial};
+use crate::tls::{CertMaterial, server_config};
 use crate::util::{constant_time_eq, format_address, random_token};
 
 type Resp = Response<BoxBody<Bytes, Infallible>>;
@@ -127,10 +127,10 @@ pub async fn start(mut options: ServerOptions) -> Result<ServerHandle> {
         Arc::clone(&state),
         shutdown.clone(),
     )));
-    if state.discovery_enabled {
-        if let Some(task) = discovery::spawn(Arc::clone(&state), shutdown.clone()) {
-            tasks.push(task);
-        }
+    if state.discovery_enabled
+        && let Some(task) = discovery::spawn(Arc::clone(&state), shutdown.clone())
+    {
+        tasks.push(task);
     }
     tasks.push(tokio::spawn(cleanup_loop(
         Arc::clone(&state),
@@ -450,7 +450,7 @@ async fn handle_local(req: Request<Incoming>, state: Arc<AppState>) -> Resp {
                 return html_response(html);
             }
             "/assets/app.js" => {
-                return asset_response("application/javascript; charset=utf-8", APP_JS)
+                return asset_response("application/javascript; charset=utf-8", APP_JS);
             }
             "/assets/style.css" => return asset_response("text/css; charset=utf-8", STYLE_CSS),
             "/favicon.svg" => return asset_response("image/svg+xml", FAVICON),
