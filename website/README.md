@@ -9,7 +9,7 @@ The English official website — a static, dependency-free single page (no build
 | `index.html` | The whole page: hero, features, security, how-it-works, screenshots, platforms, download |
 | `style.css` | Styling, matching the product's design tokens (`src/web/style.css`) |
 | `main.js` | Optional enhancements: mobile menu, hero progress animation, reveal-on-scroll (site works without JS) |
-| `assets/` | Favicon and product screenshots copied from `src/web/` and `docs/` |
+| `assets/` | Favicon and English product screenshots captured from the running app's web UI |
 
 ## Preview locally
 
@@ -30,8 +30,13 @@ or with a workflow using `actions/upload-pages-artifact` with `path: website`.
 
 ## Updating screenshots
 
-If `docs/*.png` change, re-copy them:
+All screenshots are taken from the real web UI in English (fresh config defaults aside, switch
+via the language picker in the top bar):
 
 ```bash
-cp docs/native-ui.png docs/android-ui.png docs/native-incoming.png website/assets/
+lantoss --web --no-open --config-dir /tmp/lantoss-shots   # serve the UI on http://127.0.0.1:53318
+# open the URL, switch the language to English, capture:
+#   web-ui.png    – the send view at the top of the page
+#   incoming.png  – the incoming-transfer dialog (send with `lantoss send --to 127.0.0.1:53317`)
+#   transfers.png – the transfers panel with a pending confirmation
 ```

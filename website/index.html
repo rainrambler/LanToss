@@ -9,7 +9,7 @@
   <meta property="og:title" content="LanToss — LAN file transfer, straight from device to device">
   <meta property="og:description" content="Peer-to-peer file transfer on your local network. Post-quantum mTLS, automatic discovery, no size limits, no cloud.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="assets/native-incoming.png">
+  <meta property="og:image" content="assets/incoming.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -225,21 +225,21 @@ lantoss send --to 192.168.1.23:54317 --message "Project files" \
     <section class="section section-alt" id="screenshots">
       <div class="container">
         <div class="section-head">
-          <h2>A native feel on every screen</h2>
-          <p>Desktop windows, phone screens and a browser — all driving the same transfer core.</p>
+          <h2>See it in action</h2>
+          <p>The browser UI shares the same Rust core as the desktop, CLI and Android front-ends.</p>
         </div>
         <figure class="shot shot-main">
-          <img src="assets/native-incoming.png" alt="LanToss desktop incoming transfer dialog" loading="lazy">
-          <figcaption>Incoming transfer with fingerprint verification</figcaption>
+          <img src="assets/incoming.png" alt="LanToss incoming transfer dialog with device fingerprint verification" loading="lazy">
+          <figcaption>Incoming transfer — verify the fingerprint, then accept</figcaption>
         </figure>
         <div class="shot-row">
           <figure class="shot">
-            <img src="assets/native-ui.png" alt="LanToss native desktop interface" loading="lazy">
-            <figcaption>Native desktop UI (egui)</figcaption>
+            <img src="assets/web-ui.png" alt="LanToss web interface with automatic device discovery" loading="lazy">
+            <figcaption>Browser UI at localhost:53318 — devices found automatically</figcaption>
           </figure>
           <figure class="shot">
-            <img src="assets/android-ui.png" alt="LanToss Android app interface" loading="lazy">
-            <figcaption>Android app</figcaption>
+            <img src="assets/transfers.png" alt="LanToss transfers panel with a pending confirmation" loading="lazy">
+            <figcaption>Live transfers with accept / decline control</figcaption>
           </figure>
         </div>
       </div>
