@@ -224,8 +224,12 @@ mod tests {
         // A translated key in the requested language.
         assert_eq!(tr(Lang::Zh, Tr::WebAppTitle), "LanToss · 局域网快传");
         assert_eq!(tr(Lang::Es, Tr::WebSendSend), "Enviar");
-        // A key the partial language omits falls back to the base language.
-        assert_eq!(tr(Lang::Es, Tr::WebHeroDesc), tr(Lang::En, Tr::WebHeroDesc),);
+        // A key the partial language omits falls back to the base language:
+        // native.* strings ship zh/en only (docs/I18N.md), so es misses them.
+        assert_eq!(
+            tr(Lang::Es, Tr::NativeRunLanTransfer),
+            tr(Lang::En, Tr::NativeRunLanTransfer),
+        );
         // The base language never misses a key, so the key itself is only a
         // safety net; force it through an untranslatable plural-less entry.
         assert_eq!(tr(Lang::En, Tr::WebAppTitle), "LanToss · LAN Transfer");

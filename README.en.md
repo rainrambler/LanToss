@@ -160,7 +160,8 @@ the default; Deutsch / English / Español / Français / Italiano / 中文 are
 supported:
 
 - **Web / Android**: use the language picker in the top-right corner. The choice is
-  remembered in the browser; untranslated entries fall back to English.
+  remembered in the browser. All six languages are fully translated for the web UI
+  (native-window strings stay zh/en and fall back to English);
 - **Native desktop**: open **Settings → Language** and pick Deutsch / English /
   Español / Français / Italiano / 中文. The choice is saved to the configuration
   file; Chinese and English are fully translated for now.
