@@ -282,7 +282,11 @@ async fn handle_peer(
     remote_ip: IpAddr,
 ) -> Resp {
     let Some(fingerprint) = fingerprint else {
-        return error_response(StatusCode::UNAUTHORIZED, "缺少客户端证书");
+        return error_response(
+            StatusCode::UNAUTHORIZED,
+            "missing_client_certificate",
+            "缺少客户端证书",
+        );
     };
     let path = req.uri().path().to_string();
     let method = req.method().clone();
@@ -296,12 +300,18 @@ async fn handle_peer(
         (Method::GET, ["api", "v1", "info"]) => json_response(StatusCode::OK, state.local_info()),
         (Method::POST, ["api", "v1", "transfers"]) => {
             let Some(token) = header_value(&req, "x-transfer-token") else {
-                return error_response(StatusCode::UNAUTHORIZED, "缺少传输令牌");
+                return error_response(StatusCode::UNAUTHORIZED, "missing_token", "缺少传输令牌");
             };
             let token = token.to_string();
             let request = match read_json::<TransferRequest>(req, 4 * 1024 * 1024).await {
                 Ok(value) => value,
-                Err(err) => return error_response(StatusCode::BAD_REQUEST, &err.to_string()),
+                Err(err) => {
+                    return error_response(
+                        StatusCode::BAD_REQUEST,
+                        "operation_failed",
+                        &err.to_string(),
+                    );
+                }
             };
             let peer_address = format_address(&remote_ip, request.sender.port);
             match state
@@ -312,30 +322,38 @@ async fn handle_peer(
                     StatusCode::ACCEPTED,
                     serde_json::json!({"id": view.id, "status": view.status}),
                 ),
-                Err(err) => error_response(StatusCode::CONFLICT, &err.to_string()),
+                Err(err) => {
+                    error_response(StatusCode::CONFLICT, "operation_failed", &err.to_string())
+                }
             }
         }
         (Method::GET, ["api", "v1", "transfers", id]) => {
             let Some(token) = header_value(&req, "x-transfer-token") else {
-                return error_response(StatusCode::UNAUTHORIZED, "缺少传输令牌");
+                return error_response(StatusCode::UNAUTHORIZED, "missing_token", "缺少传输令牌");
             };
             match state.incoming_status(id, token) {
                 Ok(status) => json_response(StatusCode::OK, &status),
-                Err(err) => error_response(StatusCode::NOT_FOUND, &err.to_string()),
+                Err(err) => {
+                    error_response(StatusCode::NOT_FOUND, "operation_failed", &err.to_string())
+                }
             }
         }
         (Method::PUT, ["api", "v1", "transfers", id, "files", index]) => {
             let Ok(index) = index.parse::<usize>() else {
-                return error_response(StatusCode::BAD_REQUEST, "文件序号无效");
+                return error_response(
+                    StatusCode::BAD_REQUEST,
+                    "invalid_file_index",
+                    "文件序号无效",
+                );
             };
             let Some(token) = header_value(&req, "x-transfer-token").map(str::to_string) else {
-                return error_response(StatusCode::UNAUTHORIZED, "缺少传输令牌");
+                return error_response(StatusCode::UNAUTHORIZED, "missing_token", "缺少传输令牌");
             };
             handle_incoming_upload(req, state, id, index, token).await
         }
         (Method::POST, ["api", "v1", "transfers", id, "complete"]) => {
             let Some(token) = header_value(&req, "x-transfer-token") else {
-                return error_response(StatusCode::UNAUTHORIZED, "缺少传输令牌");
+                return error_response(StatusCode::UNAUTHORIZED, "missing_token", "缺少传输令牌");
             };
             match state.incoming_complete(id, token) {
                 Ok(response) => {
@@ -344,22 +362,26 @@ async fn handle_peer(
                     }
                     json_response(StatusCode::OK, &response)
                 }
-                Err(err) => error_response(StatusCode::CONFLICT, &err.to_string()),
+                Err(err) => {
+                    error_response(StatusCode::CONFLICT, "operation_failed", &err.to_string())
+                }
             }
         }
         (Method::POST, ["api", "v1", "transfers", id, "cancel"]) => {
             let Some(token) = header_value(&req, "x-transfer-token") else {
-                return error_response(StatusCode::UNAUTHORIZED, "缺少传输令牌");
+                return error_response(StatusCode::UNAUTHORIZED, "missing_token", "缺少传输令牌");
             };
             match state.incoming_cancel(id, token) {
                 Ok(()) => json_response(
                     StatusCode::OK,
                     serde_json::json!({"id": id, "status": "cancelled"}),
                 ),
-                Err(err) => error_response(StatusCode::CONFLICT, &err.to_string()),
+                Err(err) => {
+                    error_response(StatusCode::CONFLICT, "operation_failed", &err.to_string())
+                }
             }
         }
-        _ => error_response(StatusCode::NOT_FOUND, "接口不存在"),
+        _ => error_response(StatusCode::NOT_FOUND, "not_found", "接口不存在"),
     }
 }
 
@@ -372,17 +394,27 @@ async fn handle_incoming_upload(
 ) -> Resp {
     let Some(length) = header_value(&req, "content-length").and_then(|v| v.parse::<u64>().ok())
     else {
-        return error_response(StatusCode::LENGTH_REQUIRED, "缺少 Content-Length");
+        return error_response(
+            StatusCode::LENGTH_REQUIRED,
+            "missing_content_length",
+            "缺少 Content-Length",
+        );
     };
     let upload = match state.incoming_begin_upload(id, &token, index, Some(length)) {
         Ok(upload) => upload,
-        Err(err) => return error_response(StatusCode::CONFLICT, &err.to_string()),
+        Err(err) => {
+            return error_response(StatusCode::CONFLICT, "operation_failed", &err.to_string());
+        }
     };
     let file = match tokio::fs::File::create(&upload.part_path).await {
         Ok(file) => file,
         Err(err) => {
             state.incoming_upload_failed(id, index, &format!("无法创建文件：{err}"));
-            return error_response(StatusCode::INTERNAL_SERVER_ERROR, "无法创建目标文件");
+            return error_response(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "cannot_create_target_file",
+                "无法创建目标文件",
+            );
         }
     };
     // Batch small TLS/HTTP frames into large filesystem writes. Without this,
@@ -417,7 +449,11 @@ async fn handle_incoming_upload(
         Ok(hash) => {
             if let Err(err) = state.incoming_finish_upload(id, index, &upload) {
                 state.incoming_upload_failed(id, index, &format!("保存文件失败：{err}"));
-                return error_response(StatusCode::INTERNAL_SERVER_ERROR, "保存文件失败");
+                return error_response(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "save_failed",
+                    "保存文件失败",
+                );
             }
             json_response(
                 StatusCode::OK,
@@ -427,7 +463,11 @@ async fn handle_incoming_upload(
         Err(err) => {
             let _ = tokio::fs::remove_file(&upload.part_path).await;
             state.incoming_upload_failed(id, index, &err.to_string());
-            error_response(StatusCode::BAD_REQUEST, &err.to_string())
+            error_response(
+                StatusCode::BAD_REQUEST,
+                "operation_failed",
+                &err.to_string(),
+            )
         }
     }
 }
@@ -439,7 +479,11 @@ async fn handle_local(req: Request<Incoming>, state: Arc<AppState>) -> Resp {
     // Reject DNS-rebinding style requests: a malicious origin resolving to
     // 127.0.0.1 would still carry its own Host header, not a loopback name.
     if !local_host_allowed(&req) {
-        return error_response(StatusCode::FORBIDDEN, "非法 Host 请求头");
+        return error_response(
+            StatusCode::FORBIDDEN,
+            "invalid_host_header",
+            "非法 Host 请求头",
+        );
     }
 
     // Static UI. The UI token is injected into the HTML; cross-origin pages
@@ -463,20 +507,20 @@ async fn handle_local(req: Request<Incoming>, state: Arc<AppState>) -> Resp {
     }
 
     if !path.starts_with("/api/") {
-        return error_response(StatusCode::NOT_FOUND, "页面不存在");
+        return error_response(StatusCode::NOT_FOUND, "not_found", "页面不存在");
     }
 
     if path == "/api/events" {
         let token = query_param(req.uri().query(), "token").unwrap_or_default();
         if !constant_time_eq(&token, &state.ui_token) {
-            return error_response(StatusCode::UNAUTHORIZED, "界面令牌无效");
+            return error_response(StatusCode::UNAUTHORIZED, "invalid_ui_token", "界面令牌无效");
         }
         return handle_events(state).await;
     }
 
     let token = header_value(&req, "x-lantoss-token").unwrap_or("");
     if !constant_time_eq(token, &state.ui_token) {
-        return error_response(StatusCode::UNAUTHORIZED, "界面令牌无效");
+        return error_response(StatusCode::UNAUTHORIZED, "invalid_ui_token", "界面令牌无效");
     }
 
     let segs: Vec<&str> = path
@@ -489,95 +533,155 @@ async fn handle_local(req: Request<Incoming>, state: Arc<AppState>) -> Resp {
         (Method::POST, ["api", "peers"]) => {
             let body = match read_json::<AddPeerRequest>(req, 64 * 1024).await {
                 Ok(body) => body,
-                Err(err) => return error_response(StatusCode::BAD_REQUEST, &err.to_string()),
+                Err(err) => {
+                    return error_response(
+                        StatusCode::BAD_REQUEST,
+                        "operation_failed",
+                        &err.to_string(),
+                    );
+                }
             };
             match state.add_manual_peer(&body.address).await {
                 Ok(peer) => json_response(StatusCode::OK, serde_json::json!({"peer": peer})),
-                Err(err) => error_response(StatusCode::BAD_REQUEST, &err.to_string()),
+                Err(err) => error_response(
+                    StatusCode::BAD_REQUEST,
+                    "operation_failed",
+                    &err.to_string(),
+                ),
             }
         }
         (Method::POST, ["api", "peers", id, "refresh"]) => match state.refresh_peer(id).await {
             Ok(peer) => json_response(StatusCode::OK, serde_json::json!({"peer": peer})),
-            Err(err) => error_response(StatusCode::BAD_GATEWAY, &err.to_string()),
+            Err(err) => error_response(
+                StatusCode::BAD_GATEWAY,
+                "operation_failed",
+                &err.to_string(),
+            ),
         },
         (Method::DELETE, ["api", "peers", id]) => {
             if state.remove_peer(id) {
                 json_response(StatusCode::OK, serde_json::json!({"ok": true}))
             } else {
-                error_response(StatusCode::NOT_FOUND, "设备不存在")
+                error_response(StatusCode::NOT_FOUND, "peer_not_found", "设备不存在")
             }
         }
         (Method::POST, ["api", "outgoing"]) => {
             let body = match read_json::<CreateOutgoingRequest>(req, 4 * 1024 * 1024).await {
                 Ok(body) => body,
-                Err(err) => return error_response(StatusCode::BAD_REQUEST, &err.to_string()),
+                Err(err) => {
+                    return error_response(
+                        StatusCode::BAD_REQUEST,
+                        "operation_failed",
+                        &err.to_string(),
+                    );
+                }
             };
             match state
                 .create_outgoing(&body.peer_id, body.files, body.message)
                 .await
             {
                 Ok(view) => json_response(StatusCode::OK, serde_json::json!({"transfer": view})),
-                Err(err) => error_response(StatusCode::BAD_GATEWAY, &err.to_string()),
+                Err(err) => error_response(
+                    StatusCode::BAD_GATEWAY,
+                    "operation_failed",
+                    &err.to_string(),
+                ),
             }
         }
         (Method::PUT, ["api", "outgoing", id, "files", index]) => {
             let Ok(index) = index.parse::<usize>() else {
-                return error_response(StatusCode::BAD_REQUEST, "文件序号无效");
+                return error_response(
+                    StatusCode::BAD_REQUEST,
+                    "invalid_file_index",
+                    "文件序号无效",
+                );
             };
             proxy_outgoing_upload(req, state, id, index).await
         }
         (Method::POST, ["api", "outgoing", id, "complete"]) => {
             match state.outgoing_complete(id).await {
                 Ok(view) => json_response(StatusCode::OK, serde_json::json!({"transfer": view})),
-                Err(err) => error_response(StatusCode::BAD_GATEWAY, &err.to_string()),
+                Err(err) => error_response(
+                    StatusCode::BAD_GATEWAY,
+                    "operation_failed",
+                    &err.to_string(),
+                ),
             }
         }
         (Method::POST, ["api", "transfers", id, "cancel"]) => {
             match state.cancel_transfer(id).await {
                 Ok(view) => json_response(StatusCode::OK, serde_json::json!({"transfer": view})),
-                Err(err) => error_response(StatusCode::CONFLICT, &err.to_string()),
+                Err(err) => {
+                    error_response(StatusCode::CONFLICT, "operation_failed", &err.to_string())
+                }
             }
         }
         (Method::GET, ["api", "incoming", id, "text"]) => match state.transfer_text(id) {
             Ok(Some(text)) => json_response(StatusCode::OK, serde_json::json!({ "text": text })),
-            Ok(None) => error_response(StatusCode::NOT_FOUND, "该任务不是文本消息"),
-            Err(err) => error_response(StatusCode::NOT_FOUND, &err.to_string()),
+            Ok(None) => error_response(
+                StatusCode::NOT_FOUND,
+                "not_a_text_transfer",
+                "该任务不是文本消息",
+            ),
+            Err(err) => error_response(StatusCode::NOT_FOUND, "operation_failed", &err.to_string()),
         },
         (Method::POST, ["api", "incoming", id, "accept"]) => {
             let body = match read_json::<AcceptRequest>(req, 16 * 1024).await {
                 Ok(body) => body,
-                Err(err) => return error_response(StatusCode::BAD_REQUEST, &err.to_string()),
+                Err(err) => {
+                    return error_response(
+                        StatusCode::BAD_REQUEST,
+                        "operation_failed",
+                        &err.to_string(),
+                    );
+                }
             };
             match state.incoming_accept(id, body.trust) {
                 Ok(view) => json_response(StatusCode::OK, serde_json::json!({"transfer": view})),
-                Err(err) => error_response(StatusCode::CONFLICT, &err.to_string()),
+                Err(err) => {
+                    error_response(StatusCode::CONFLICT, "operation_failed", &err.to_string())
+                }
             }
         }
         (Method::POST, ["api", "incoming", id, "decline"]) => match state.incoming_decline(id) {
             Ok(view) => json_response(StatusCode::OK, serde_json::json!({"transfer": view})),
-            Err(err) => error_response(StatusCode::CONFLICT, &err.to_string()),
+            Err(err) => error_response(StatusCode::CONFLICT, "operation_failed", &err.to_string()),
         },
         (Method::POST, ["api", "transfers", id, "open"]) => match state.open_folder(id) {
             Ok(()) => json_response(StatusCode::OK, serde_json::json!({"ok": true})),
-            Err(err) => error_response(StatusCode::BAD_REQUEST, &err.to_string()),
+            Err(err) => error_response(
+                StatusCode::BAD_REQUEST,
+                "operation_failed",
+                &err.to_string(),
+            ),
         },
         (Method::DELETE, ["api", "transfers", id]) => match state.remove_transfer(id) {
             Ok(()) => json_response(StatusCode::OK, serde_json::json!({"ok": true})),
-            Err(err) => error_response(StatusCode::CONFLICT, &err.to_string()),
+            Err(err) => error_response(StatusCode::CONFLICT, "operation_failed", &err.to_string()),
         },
         (Method::PUT, ["api", "settings"]) => {
             let body = match read_json::<SettingsPatch>(req, 64 * 1024).await {
                 Ok(body) => body,
-                Err(err) => return error_response(StatusCode::BAD_REQUEST, &err.to_string()),
+                Err(err) => {
+                    return error_response(
+                        StatusCode::BAD_REQUEST,
+                        "operation_failed",
+                        &err.to_string(),
+                    );
+                }
             };
             match state.update_settings(body) {
                 Ok(settings) => {
                     json_response(StatusCode::OK, serde_json::json!({"settings": settings}))
                 }
-                Err(err) => error_response(StatusCode::BAD_REQUEST, &err.to_string()),
+                Err(err) => error_response(
+                    StatusCode::BAD_REQUEST,
+                    "operation_failed",
+                    &err.to_string(),
+                ),
             }
         }
-        _ => error_response(StatusCode::NOT_FOUND, "接口不存在"),
+        _ => error_response(StatusCode::NOT_FOUND, "not_found", "接口不存在"),
     }
 }
 
@@ -590,7 +694,9 @@ async fn proxy_outgoing_upload(
     let length = header_value(&req, "content-length").and_then(|v| v.parse::<u64>().ok());
     let upload = match state.outgoing_begin_upload(id, index, length) {
         Ok(upload) => upload,
-        Err(err) => return error_response(StatusCode::CONFLICT, &err.to_string()),
+        Err(err) => {
+            return error_response(StatusCode::CONFLICT, "operation_failed", &err.to_string());
+        }
     };
     let state_for_body = Arc::clone(&state);
     let id_for_body = id.to_string();
@@ -614,16 +720,24 @@ async fn proxy_outgoing_upload(
     {
         Ok(()) => {
             if let Err(err) = state.outgoing_finish_file(id, index) {
-                return error_response(StatusCode::INTERNAL_SERVER_ERROR, &err.to_string());
+                return error_response(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "operation_failed",
+                    &err.to_string(),
+                );
             }
             match state.transfer_view(id) {
                 Some(view) => json_response(StatusCode::OK, serde_json::json!({"transfer": view})),
-                None => error_response(StatusCode::NOT_FOUND, "传输不存在"),
+                None => error_response(StatusCode::NOT_FOUND, "transfer_not_found", "传输不存在"),
             }
         }
         Err(err) => {
             state.outgoing_upload_failed(id, &format!("发送文件失败：{err}"));
-            error_response(StatusCode::BAD_GATEWAY, &err.to_string())
+            error_response(
+                StatusCode::BAD_GATEWAY,
+                "operation_failed",
+                &err.to_string(),
+            )
         }
     }
 }
@@ -696,8 +810,9 @@ fn full(bytes: impl Into<Bytes>) -> BoxBody<Bytes, Infallible> {
 }
 
 fn json_response<T: Serialize>(status: StatusCode, value: T) -> Resp {
-    let data = serde_json::to_vec(&value)
-        .unwrap_or_else(|_| br#"{"error":"serialization failed"}"#.to_vec());
+    let data = serde_json::to_vec(&value).unwrap_or_else(|_| {
+        br#"{"error":{"code":"serialization_failed","detail":"serialization failed"}}"#.to_vec()
+    });
     Response::builder()
         .status(status)
         .header(CONTENT_TYPE, "application/json; charset=utf-8")
@@ -707,8 +822,11 @@ fn json_response<T: Serialize>(status: StatusCode, value: T) -> Resp {
         .unwrap()
 }
 
-fn error_response(status: StatusCode, message: &str) -> Resp {
-    json_response(status, serde_json::json!({"error": message}))
+fn error_response(status: StatusCode, code: &str, detail: &str) -> Resp {
+    json_response(
+        status,
+        serde_json::json!({"error": {"code": code, "detail": detail}}),
+    )
 }
 
 fn html_response(body: String) -> Resp {

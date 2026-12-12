@@ -26,6 +26,9 @@ jobs:
       - name: Format
         run: cargo fmt --check
 
+      - name: i18n lint
+        run: node scripts/check-i18n.mjs
+
       - name: Clippy
         run: cargo clippy --no-default-features --all-targets -- -D warnings
 

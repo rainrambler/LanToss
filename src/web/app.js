@@ -177,10 +177,29 @@ async function api(path, options = {}) {
   if (text) {
     try { data = JSON.parse(text); } catch { data = null; }
   }
-  if (!response.ok) {
-    throw new Error(data?.error || t("web.toast.requestFailed", { status: response.status }));
-  }
+  if (!response.ok) throw requestError(response, data);
   return data;
+}
+
+/** Converts a snake_case error code to its catalog key segment. */
+function errorCodeKey(code) {
+  return "web.error." + code.replace(/_([a-z0-9])/g, (m, c) => c.toUpperCase());
+}
+
+/** Builds the Error thrown for a non-2xx API response: localized through the
+ * `web.error.*` catalog, falling back to the server detail, then to a
+ * generic message. Unknown codes degrade gracefully (see docs/I18N.md). */
+function requestError(response, data) {
+  const err = data && data.error;
+  if (err && typeof err === "object") {
+    const key = errorCodeKey(err.code || "");
+    const text = t(key, { detail: err.detail || "", status: response.status });
+    if (text !== key) return new Error(text);
+    if (err.detail) return new Error(err.detail);
+  } else if (typeof err === "string" && err) {
+    return new Error(err); // legacy string-error servers
+  }
+  return new Error(t("web.toast.requestFailed", { status: response.status }));
 }
 
 /** Applies translation attributes and refreshes any rendered content. */
@@ -780,7 +799,7 @@ async function waitForAccepted(transferId) {
 async function cancelTransfer(id) {
   const transfer = state?.transfers?.find((t) => t.id === id);
   if (!transfer) return;
-  const confirmKey = transfer.direction === "incoming" ? "confirm.cancelIncoming" : "confirm.cancelOutgoing";
+  const confirmKey = transfer.direction === "incoming" ? "web.confirm.cancelIncoming" : "web.confirm.cancelOutgoing";
   if (!window.confirm(t(confirmKey))) return;
   try {
     await api(`/api/transfers/${encodeURIComponent(id)}/cancel`, { method: "POST" });
@@ -1034,7 +1053,7 @@ function bindEvents() {
   });
   $("sendBtn").addEventListener("click", startSend);
   $("dropzone").addEventListener("click", (event) => {
-    if (event.target.closest("web.button")) return;
+    if (event.target.closest("button")) return;
     $("fileInput").click();
   });
   bindDropzone();
@@ -1090,7 +1109,7 @@ function bindEvents() {
   // reveal the tooltip (CSS :focus) and leave the setting untouched.
   document.querySelectorAll(".hint-dot").forEach((el) => {
     el.addEventListener("click", (event) => {
-      if (event.target.closest("web.label")) {
+      if (event.target.closest("label")) {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -1253,7 +1272,7 @@ function computeSpeed(transfer) {
 
 function toast(message, type = "success") {
   const stack = $("toastStack");
-  const node = document.createElement("web.div");
+  const node = document.createElement("div");
   node.className = `toast ${type}`;
   node.textContent = message;
   stack.appendChild(node);
@@ -1274,7 +1293,7 @@ function isActive(status) {
 }
 
 function statusLabel(status) {
-  const key = `status.${status}`;
+  const key = `web.status.${status}`;
   const label = t(key);
   return label === key ? status : label;
 }
@@ -1350,7 +1369,7 @@ async function copyText(text) {
     await navigator.clipboard.writeText(text);
     return;
   }
-  const area = document.createElement("web.textarea");
+  const area = document.createElement("textarea");
   area.value = text;
   area.style.position = "fixed";
   area.style.opacity = "0";
