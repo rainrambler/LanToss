@@ -47,6 +47,27 @@ Or add rules manually for `target\release\lantoss.exe`:
 If the problem persists, temporarily set the firewall to low filtering to
 confirm, then restore it and keep the program rules.
 
+## Windows: dragging files into the window shows the "forbidden" cursor
+
+This happens when LanToss runs **as administrator**. Windows User Interface
+Privilege Isolation (UIPI) blocks drag-and-drop from Explorer (medium integrity)
+into an elevated process (high integrity), so the cursor turns into a red
+"no drop" sign and the window never receives the files. This is a Windows
+security restriction, not a LanToss bug; macOS has no equivalent, which is why
+the same build works there.
+
+Fix it by starting LanToss without elevation:
+
+- launch `lantoss.exe` normally instead of "Run as administrator";
+- clear *Properties → Compatibility → Run this program as an administrator* if
+  it is ticked;
+- an elevated terminal (e.g. an admin PowerShell) also makes the child process
+  elevated, so launch from a normal shell.
+
+While elevated you can still add files with the **Choose files** / **Choose
+folder** buttons in the drop area; the native window shows a notice explaining
+this.
+
 ## Transfer is slow
 
 Both ends must run the current build. Older builds read files in 4 KiB chunks,

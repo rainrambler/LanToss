@@ -53,6 +53,14 @@ All notable changes are documented here. This project follows
 - Android reads `settings.json` at startup instead of rebuilding `Settings`
   from hardcoded defaults, which silently reset `autoAcceptTrusted` (and the
   user's alias and open-folder preference) on every app launch.
+- Windows: dragging files into the native window while LanToss runs as
+  administrator showed the red "no drop" cursor and never added the files.
+  Windows UIPI blocks drops from Explorer into a higher-integrity process, so
+  this cannot be worked around; the send card now detects elevation, logs it,
+  and explains the restriction instead of inviting a drop, and
+  `docs/TROUBLESHOOTING.md` documents how to restore drag-and-drop by starting
+  LanToss without administrator rights. macOS has no such restriction, which is
+  why the same build worked there.
 
 ### Changed
 

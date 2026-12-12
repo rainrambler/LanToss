@@ -25,6 +25,8 @@ use hyper::body::{Bytes, Frame as BodyFrame};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle, Win32WindowHandle};
 use tokio::runtime::Handle;
 use tokio_util::io::ReaderStream;
+#[cfg(windows)]
+use windows_sys::Win32::UI::Shell::IsUserAnAdmin;
 
 use crate::client;
 use crate::i18n::{Lang, pick, pick_owned};
@@ -61,6 +63,10 @@ pub fn run(state: Arc<AppState>, runtime: Handle) -> Result<()> {
             .with_inner_size([1200.0, 700.0])
             .with_min_inner_size([960.0, 580.0])
             .with_clamp_size_to_monitor_size(true)
+            // Windows-only opt-in (ignored elsewhere). Elevated processes still
+            // cannot receive Explorer drops because of UIPI; see
+            // `process_is_elevated`.
+            .with_drag_and_drop(true)
             .with_icon(app_icon()),
         centered: true,
         ..Default::default()
@@ -71,6 +77,26 @@ pub fn run(state: Arc<AppState>, runtime: Handle) -> Result<()> {
         Box::new(move |cc| Ok(Box::new(NativeApp::new(cc, state, runtime)))),
     )
     .map_err(|err| anyhow::anyhow!("native UI failed to start: {err}"))
+}
+
+/// Whether the current process has an elevated (administrator) token.
+///
+/// Windows User Interface Privilege Isolation blocks drag-and-drop from the
+/// medium-integrity Explorer into a high-integrity process: the shell shows the
+/// "forbidden" cursor and the window never receives the files. There is no
+/// supported way around it, so the UI has to fall back to the file picker.
+/// macOS has no equivalent restriction, which is why the same code works there.
+fn process_is_elevated() -> bool {
+    #[cfg(windows)]
+    {
+        // `IsUserAnAdmin` is only TRUE for an unfiltered (elevated) token; under
+        // UAC a normal launch of an administrator account gets a filtered token.
+        unsafe { IsUserAnAdmin() != 0 }
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
 }
 
 #[derive(Clone)]
@@ -124,6 +150,10 @@ struct NativeApp {
     speed: HashMap<String, SpeedSample>,
     last_refresh: Instant,
     drag_active: bool,
+    /// True when the process runs with an elevated (administrator) token.
+    /// On Windows that makes Explorer -> app drag-and-drop impossible (UIPI),
+    /// so the drop zone explains the restriction instead of inviting a drop.
+    elevated: bool,
     logged_metrics: bool,
     tx: Sender<UiEvent>,
     rx: Receiver<UiEvent>,
@@ -165,6 +195,12 @@ impl NativeApp {
         let exit_requested = Arc::new(AtomicBool::new(false));
         #[cfg(windows)]
         let tray = crate::tray::TrayIcon::new(lang, main_hwnd, Arc::clone(&exit_requested));
+        let elevated = process_is_elevated();
+        if elevated {
+            tracing::warn!(
+                "运行在管理员身份下：Windows 的 UIPI 会阻止从资源管理器拖入文件，请在界面中改用文件选择，或以普通身份重新启动"
+            );
+        }
         Self {
             state,
             runtime,
@@ -194,6 +230,7 @@ impl NativeApp {
             speed: HashMap::new(),
             last_refresh: Instant::now(),
             drag_active: false,
+            elevated,
             logged_metrics: false,
             snapshot,
             tx,
@@ -1163,6 +1200,7 @@ impl NativeApp {
                     let mut pick_files = false;
                     let mut pick_folder = false;
                     let drag = self.drag_active;
+                    let elevated = self.elevated;
                     Frame::new()
                         .fill(if drag {
                             ACCENT_SOFT
@@ -1175,25 +1213,53 @@ impl NativeApp {
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.vertical_centered(|ui| {
-                                ui.label(RichText::new("↓").size(28.0).color(ACCENT));
-                                ui.label(
-                                    RichText::new(pick(
-                                        self.lang,
-                                        "拖入文件或文件夹",
-                                        "Drop files or folders",
-                                    ))
-                                    .size(16.0)
-                                    .strong(),
-                                );
-                                ui.label(
-                                    RichText::new(pick(
-                                        self.lang,
-                                        "支持整个目录，目录结构会原样保留",
-                                        "Whole folders are supported; their structure is preserved",
-                                    ))
-                                    .size(12.0)
-                                    .color(MUTED_2),
-                                );
+                                if elevated {
+                                    // Running as administrator: Windows (UIPI)
+                                    // refuses drops from Explorer, so don't ask
+                                    // the user to try something that cannot work.
+                                    ui.label(
+                                        RichText::new(pick(
+                                            self.lang,
+                                            "拖放暂不可用",
+                                            "Drag & drop unavailable",
+                                        ))
+                                        .size(16.0)
+                                        .strong()
+                                        .color(WARM),
+                                    );
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(pick(
+                                                self.lang,
+                                                "以管理员身份运行时，Windows 会阻止从资源管理器拖入文件。请使用下方按钮选择，或以普通身份重新启动 LanToss。",
+                                                "Windows blocks file drops from Explorer while LanToss runs as administrator. Use the buttons below, or restart LanToss without elevation.",
+                                            ))
+                                            .size(12.0)
+                                            .color(MUTED_2),
+                                        )
+                                        .wrap(),
+                                    );
+                                } else {
+                                    ui.label(RichText::new("↓").size(28.0).color(ACCENT));
+                                    ui.label(
+                                        RichText::new(pick(
+                                            self.lang,
+                                            "拖入文件或文件夹",
+                                            "Drop files or folders",
+                                        ))
+                                        .size(16.0)
+                                        .strong(),
+                                    );
+                                    ui.label(
+                                        RichText::new(pick(
+                                            self.lang,
+                                            "支持整个目录，目录结构会原样保留",
+                                            "Whole folders are supported; their structure is preserved",
+                                        ))
+                                        .size(12.0)
+                                        .color(MUTED_2),
+                                    );
+                                }
                                 ui.add_space(6.0);
                                 ui.horizontal(|ui| {
                                     if ui
