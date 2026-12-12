@@ -46,7 +46,11 @@ impl Lang {
     /// `de_AT` -> `de`, `zh-TW` -> `zh` (Simplified; a documented limitation).
     /// Anything unmatched resolves to English.
     pub fn from_code(code: &str) -> Self {
-        let base = code.split(['-', '_']).next().unwrap_or("").to_ascii_lowercase();
+        let base = code
+            .split(['-', '_'])
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase();
         Self::ALL
             .into_iter()
             .find(|lang| lang.code() == base)
@@ -105,8 +109,8 @@ struct Catalog {
 }
 
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
-    let value: serde_json::Value = serde_json::from_str(generated::DATA)
-        .expect("build.rs generated an invalid data.json");
+    let value: serde_json::Value =
+        serde_json::from_str(generated::DATA).expect("build.rs generated an invalid data.json");
     let mut tables = HashMap::new();
     let Some(serde_json::Value::Object(langs)) = value.get("tables") else {
         panic!("data.json is missing `tables`");
@@ -171,22 +175,12 @@ pub fn tr_plural(lang: Lang, key: Tr, count: i64) -> &'static str {
     key
 }
 
-/// Legacy two-language helper retained until `native.rs` migrates to `tr`.
-pub fn pick(lang: Lang, zh: &'static str, en: &'static str) -> &'static str {
-    if lang == Lang::Zh {
-        zh
-    } else {
-        en
-    }
-}
-
-/// Legacy `pick` for owned strings produced by `format!`.
+/// Legacy owned-string helper retained for the ~32 `pick_owned` call sites in
+/// `native.rs` whose text is built with `format!` (interpolated error chains
+/// and the like). They migrate to `tr` + a formatting helper later; see
+/// docs/I18N.md.
 pub fn pick_owned(lang: Lang, zh: String, en: String) -> String {
-    if lang == Lang::Zh {
-        zh
-    } else {
-        en
-    }
+    if lang == Lang::Zh { zh } else { en }
 }
 
 #[cfg(test)]
@@ -227,10 +221,7 @@ mod tests {
         assert_eq!(tr(Lang::Zh, Tr::WebAppTitle), "LanToss · 局域网快传");
         assert_eq!(tr(Lang::Es, Tr::WebSendSend), "Enviar");
         // A key the partial language omits falls back to the base language.
-        assert_eq!(
-            tr(Lang::Es, Tr::WebHeroDesc),
-            tr(Lang::En, Tr::WebHeroDesc),
-        );
+        assert_eq!(tr(Lang::Es, Tr::WebHeroDesc), tr(Lang::En, Tr::WebHeroDesc),);
         // The base language never misses a key, so the key itself is only a
         // safety net; force it through an untranslatable plural-less entry.
         assert_eq!(tr(Lang::En, Tr::WebAppTitle), "LanToss · LAN Transfer");
@@ -254,14 +245,8 @@ mod tests {
 
     #[test]
     fn plural_lookup_uses_categories_and_falls_back() {
-        assert_eq!(
-            tr_plural(Lang::En, Tr::WebHistoryFiles, 1),
-            "{count} file"
-        );
-        assert_eq!(
-            tr_plural(Lang::En, Tr::WebHistoryFiles, 3),
-            "{count} files"
-        );
+        assert_eq!(tr_plural(Lang::En, Tr::WebHistoryFiles, 1), "{count} file");
+        assert_eq!(tr_plural(Lang::En, Tr::WebHistoryFiles, 3), "{count} files");
         // es carries `one`/`many`/`other` for this key.
         assert_eq!(
             tr_plural(Lang::Es, Tr::WebHistoryFiles, 1_000_000),

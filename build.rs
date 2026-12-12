@@ -110,7 +110,9 @@ fn validate_i18n(catalogs: &BTreeMap<String, serde_json::Map<String, serde_json:
     for (lang, map) in catalogs {
         for key in map.keys() {
             if !valid_key(key) {
-                panic!("{lang}: invalid key `{key}` (want native|web|shared + dot-separated segments)");
+                panic!(
+                    "{lang}: invalid key `{key}` (want native|web|shared + dot-separated segments)"
+                );
             }
             if !all_keys.contains(&key) {
                 all_keys.push(key);
@@ -240,14 +242,18 @@ fn generate_native_rust() -> String {
         }
         seen.insert(variant.clone(), key.clone());
         variants.push_str(&format!("    {variant},\n"));
-        arms.push_str(&format!(
-            "            Tr::{variant} => {key:?},\n"
-        ));
+        arms.push_str(&format!("            Tr::{variant} => {key:?},\n"));
     }
 
     let plural_arms = I18N_LANGUAGES
         .iter()
-        .map(|lang| format!("        Lang::{} => {},\n", variant_name(lang), plural_rule_rust(lang)))
+        .map(|lang| {
+            format!(
+                "        Lang::{} => {},\n",
+                variant_name(lang),
+                plural_rule_rust(lang)
+            )
+        })
         .collect::<String>();
 
     format!(
@@ -290,7 +296,11 @@ fn is_round_million(count: i64) -> bool {{
 "#,
         variants = variants,
         arms = arms,
-        languages = I18N_LANGUAGES.iter().map(|l| format!("{l:?}")).collect::<Vec<_>>().join(", "),
+        languages = I18N_LANGUAGES
+            .iter()
+            .map(|l| format!("{l:?}"))
+            .collect::<Vec<_>>()
+            .join(", "),
         base = I18N_BASE,
         plural_arms = plural_arms,
     )
@@ -322,9 +332,7 @@ fn variant_name(name: &str) -> String {
 /// Which plural shape a language uses (see docs/I18N.md).
 fn plural_rule_rust(lang: &str) -> &'static str {
     match plural_kind(lang) {
-        PluralKind::OneOther => {
-            "if count == 1 { \"one\" } else { \"other\" }"
-        }
+        PluralKind::OneOther => "if count == 1 { \"one\" } else { \"other\" }",
         PluralKind::OneManyOther => {
             "if count == 1 { \"one\" } else if is_round_million(count) { \"many\" } else { \"other\" }"
         }
@@ -388,11 +396,22 @@ fn generate_web_js(
     }
     let names: serde_json::Map<String, serde_json::Value> = I18N_NATIVE_NAMES
         .iter()
-        .map(|(code, name)| (code.to_string(), serde_json::Value::String(name.to_string())))
+        .map(|(code, name)| {
+            (
+                code.to_string(),
+                serde_json::Value::String(name.to_string()),
+            )
+        })
         .collect();
     let rules: Vec<String> = I18N_LANGUAGES
         .iter()
-        .map(|lang| format!("{}: {}", serde_json::to_string(lang).unwrap(), plural_rule_js(lang)))
+        .map(|lang| {
+            format!(
+                "{}: {}",
+                serde_json::to_string(lang).unwrap(),
+                plural_rule_js(lang)
+            )
+        })
         .collect();
 
     format!(

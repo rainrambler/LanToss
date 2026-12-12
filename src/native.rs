@@ -29,7 +29,7 @@ use tokio_util::io::ReaderStream;
 use windows_sys::Win32::UI::Shell::IsUserAnAdmin;
 
 use crate::client;
-use crate::i18n::{Lang, pick, pick_owned};
+use crate::i18n::{Lang, Tr, pick_owned, tr};
 use crate::model::{
     Direction, FileMeta, KIND_TEXT, MAX_TEXT_BYTES, SettingsPatch, Snapshot, TransferStatus,
     TransferView,
@@ -59,7 +59,7 @@ pub fn run(state: Arc<AppState>, runtime: Handle) -> Result<()> {
     let lang = Lang::from_code(&state.snapshot().settings.language);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title(pick(lang, "LanToss · 局域网快传", "LanToss · LAN Transfer"))
+            .with_title(tr(lang, Tr::NativeRunLanTransfer))
             .with_inner_size([1200.0, 700.0])
             .with_min_inner_size([960.0, 580.0])
             .with_clamp_size_to_monitor_size(true)
@@ -270,7 +270,7 @@ impl NativeApp {
                     self.show_add_peer = false;
                     self.add_peer_addr.clear();
                     self.selected_peer = Some(id);
-                    self.toast(pick(self.lang, "设备已添加", "Device added"), false);
+                    self.toast(tr(self.lang, Tr::NativeDrainEventsAdded), false);
                     self.refresh();
                 }
                 UiEvent::PeerAdded(Err(err)) => {
@@ -290,9 +290,9 @@ impl NativeApp {
                     let text_send = std::mem::take(&mut self.pending_text_send);
                     self.toast(
                         if text_send {
-                            pick(self.lang, "文本已发送", "Text sent")
+                            tr(self.lang, Tr::NativeDrainEventsSent)
                         } else {
-                            pick(self.lang, "文件已发送完成", "Files sent")
+                            tr(self.lang, Tr::NativeDrainEventsSent2)
                         },
                         false,
                     );
@@ -347,14 +347,7 @@ impl NativeApp {
                 let mut added = 0;
                 for file in files {
                     if self.files.len() >= crate::model::MAX_FILES {
-                        self.toast(
-                            pick(
-                                self.lang,
-                                "一次最多选择 4096 个文件",
-                                "You can select at most 4096 files at once",
-                            ),
-                            true,
-                        );
+                        self.toast(tr(self.lang, Tr::NativeAddPathsCanSelectAt), true);
                         break;
                     }
                     if self.files.iter().any(|existing| existing.path == file.path) {
@@ -364,7 +357,7 @@ impl NativeApp {
                     added += 1;
                 }
                 if added == 0 {
-                    self.toast(pick(self.lang, "没有新增文件", "No new files added"), true);
+                    self.toast(tr(self.lang, Tr::NativeAddPathsNewFilesAdded), true);
                 }
             }
             Err(err) => self.toast(
@@ -395,10 +388,7 @@ impl NativeApp {
             return;
         }
         let Some(peer_id) = self.selected_peer.clone() else {
-            self.toast(
-                pick(self.lang, "请先选择接收设备", "Select a receiver first"),
-                true,
-            );
+            self.toast(tr(self.lang, Tr::NativeStartSendAReceiverFirst), true);
             return;
         };
         if self.send_mode == SendMode::Text {
@@ -557,14 +547,7 @@ impl NativeApp {
             if self.selected_peer.as_deref() == Some(id) {
                 self.selected_peer = None;
             }
-            self.toast(
-                pick(
-                    self.lang,
-                    "设备已移除，信任记录已清除",
-                    "Device removed and trust cleared",
-                ),
-                false,
-            );
+            self.toast(tr(self.lang, Tr::NativeRemovePeerRemovedAndTrust), false);
             self.refresh();
         }
     }
@@ -578,7 +561,7 @@ impl NativeApp {
             match state.cancel_transfer(&id).await {
                 Ok(_) => {
                     let _ = tx.send(UiEvent::Notice(
-                        pick(lang, "传输已取消", "Transfer cancelled").to_string(),
+                        tr(lang, Tr::NativeCancelTransferCancelled).to_string(),
                     ));
                 }
                 Err(err) => {
@@ -602,7 +585,7 @@ impl NativeApp {
     fn delete_history(&mut self, id: &str) {
         match self.state.remove_transfer(id) {
             Ok(()) => {
-                self.toast(pick(self.lang, "记录已删除", "Record deleted"), false);
+                self.toast(tr(self.lang, Tr::NativeDeleteHistoryDeleted), false);
                 self.refresh();
             }
             Err(err) => self.toast(
@@ -639,7 +622,7 @@ impl NativeApp {
             Ok(_) => {
                 self.show_settings = false;
                 self.lang = self.settings_lang;
-                self.toast(pick(self.lang, "设置已保存", "Settings saved"), false);
+                self.toast(tr(self.lang, Tr::NativeSaveSettingsSaved), false);
                 self.refresh();
             }
             Err(err) => self.settings_error = Some(format!("{err:#}")),
@@ -776,7 +759,7 @@ impl NativeApp {
                     ui.vertical(|ui| {
                         ui.label(RichText::new("LanToss").size(22.0).strong());
                         ui.label(
-                            RichText::new(pick(self.lang, "局域网快传", "LAN TRANSFER"))
+                            RichText::new(tr(self.lang, Tr::NativeDrawTopTransfer))
                                 .size(12.0)
                                 .color(MUTED)
                                 .extra_letter_spacing(1.0),
@@ -809,14 +792,10 @@ impl NativeApp {
                                         .monospace(),
                                     );
                                     ui.label(
-                                        RichText::new(pick(
-                                            self.lang,
-                                            "后量子 · TLS 1.3",
-                                            "POST-QUANTUM · TLS 1.3",
-                                        ))
-                                        .size(9.5)
-                                        .color(ACCENT)
-                                        .extra_letter_spacing(0.6),
+                                        RichText::new(tr(self.lang, Tr::NativeDrawTopQuantumTls1))
+                                            .size(9.5)
+                                            .color(ACCENT)
+                                            .extra_letter_spacing(0.6),
                                     );
                                 });
                                 ui.add_space(6.0);
@@ -828,27 +807,23 @@ impl NativeApp {
                                     .color(MUTED_2)
                                     .monospace(),
                                 )
-                                .on_hover_text(pick(
-                                    self.lang,
-                                    "ML-DSA-65 后量子身份指纹",
-                                    "ML-DSA-65 post-quantum identity fingerprint",
-                                ));
+                                .on_hover_text(tr(self.lang, Tr::NativeDrawTopDsa65Post));
                             });
                         });
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.button(pick(self.lang, "设置", "Settings")).clicked() {
-                            self.open_settings();
-                        }
                         if ui
-                            .button(pick(self.lang, "＋ 添加设备", "＋ Add device"))
+                            .button(tr(self.lang, Tr::NativeDrawTopSettings))
                             .clicked()
                         {
+                            self.open_settings();
+                        }
+                        if ui.button(tr(self.lang, Tr::NativeDrawTopDevice)).clicked() {
                             self.add_peer_error = None;
                             self.show_add_peer = true;
                         }
                         if ui
-                            .button(pick(self.lang, "复制指纹", "Copy fingerprint"))
+                            .button(tr(self.lang, Tr::NativeDrawTopFingerprint))
                             .on_hover_text(display_fingerprint(
                                 &self.snapshot.device.device.fingerprint,
                             ))
@@ -857,10 +832,7 @@ impl NativeApp {
                             ui.ctx().copy_text(display_fingerprint(
                                 &self.snapshot.device.device.fingerprint,
                             ));
-                            self.toast(
-                                pick(self.lang, "设备指纹已复制", "Device fingerprint copied"),
-                                false,
-                            );
+                            self.toast(tr(self.lang, Tr::NativeDrawTopFingerprintCopied), false);
                         }
                     });
                 });
@@ -880,15 +852,11 @@ impl NativeApp {
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new(pick(self.lang, "附近设备", "Nearby devices"))
+                        RichText::new(tr(self.lang, Tr::NativeDrawSideDevices))
                             .size(18.0)
                             .strong(),
                     )
-                    .on_hover_text(pick(
-                        self.lang,
-                        "同一局域网内自动发现；也可手动输入 IP。",
-                        "Discovered automatically on your LAN; you can also enter an IP.",
-                    ));
+                    .on_hover_text(tr(self.lang, Tr::NativeDrawSideAutomaticallyOnYour));
                     let online = self.snapshot.peers.iter().filter(|p| p.online).count();
                     ui.label(
                         RichText::new(pick_owned(
@@ -900,15 +868,11 @@ impl NativeApp {
                         .color(if online > 0 { ACCENT } else { MUTED_2 }),
                     );
                     ui.label(RichText::new("?").size(12.0).color(MUTED_2))
-                        .on_hover_text(pick(
-                            self.lang,
-                            "右键设备可刷新、复制指纹或移除",
-                            "Right-click a device to refresh, copy its fingerprint, or remove it",
-                        ));
+                        .on_hover_text(tr(self.lang, Tr::NativeDrawSideClickADevice));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui
                             .button("＋")
-                            .on_hover_text(pick(self.lang, "手动添加", "Add manually"))
+                            .on_hover_text(tr(self.lang, Tr::NativeDrawSideManually))
                             .clicked()
                         {
                             self.add_peer_error = None;
@@ -929,22 +893,14 @@ impl NativeApp {
                             ui.vertical_centered(|ui| {
                                 ui.label(RichText::new("◌").size(30.0).color(ACCENT));
                                 ui.label(
-                                    RichText::new(pick(
-                                        self.lang,
-                                        "正在搜索设备",
-                                        "Searching for devices",
-                                    ))
-                                    .size(14.0)
-                                    .strong(),
+                                    RichText::new(tr(self.lang, Tr::NativeDrawSideForDevices))
+                                        .size(14.0)
+                                        .strong(),
                                 );
                                 ui.label(
-                                    RichText::new(pick(
-                                        self.lang,
-                                        "确保对方也打开了 LanToss",
-                                        "Make sure LanToss is running there",
-                                    ))
-                                    .size(12.0)
-                                    .color(MUTED_2),
+                                    RichText::new(tr(self.lang, Tr::NativeDrawSideSureLantossIs))
+                                        .size(12.0)
+                                        .color(MUTED_2),
                                 );
                             });
                         });
@@ -1001,10 +957,9 @@ impl NativeApp {
                                             |ui| {
                                                 if peer.trusted {
                                                     ui.label(
-                                                        RichText::new(pick(
+                                                        RichText::new(tr(
                                                             self.lang,
-                                                            "已信任",
-                                                            "Trusted",
+                                                            Tr::NativeDrawSideTrusted,
                                                         ))
                                                         .size(12.0)
                                                         .color(WARM),
@@ -1012,8 +967,9 @@ impl NativeApp {
                                                 }
                                                 if peer.manual {
                                                     ui.label(
-                                                        RichText::new(pick(
-                                                            self.lang, "手动", "Manual",
+                                                        RichText::new(tr(
+                                                            self.lang,
+                                                            Tr::NativeDrawSideManual,
                                                         ))
                                                         .size(12.0)
                                                         .color(MUTED_2),
@@ -1036,36 +992,25 @@ impl NativeApp {
                                 select = Some(peer.id.clone());
                             }
                             interaction.context_menu(|ui| {
-                                if ui
-                                    .button(pick(self.lang, "刷新状态", "Refresh status"))
-                                    .clicked()
-                                {
+                                if ui.button(tr(self.lang, Tr::NativeDrawSideStatus)).clicked() {
                                     refresh = Some(peer.id.clone());
                                     ui.close();
                                 }
                                 if ui
-                                    .button(pick(self.lang, "复制指纹", "Copy fingerprint"))
+                                    .button(tr(self.lang, Tr::NativeDrawTopFingerprint))
                                     .clicked()
                                 {
                                     ui.ctx().copy_text(display_fingerprint(&peer.fingerprint));
                                     menu_action = Some((
-                                        pick(
-                                            self.lang,
-                                            "设备指纹已复制",
-                                            "Device fingerprint copied",
-                                        )
-                                        .to_string(),
+                                        tr(self.lang, Tr::NativeDrawTopFingerprintCopied)
+                                            .to_string(),
                                         false,
                                     ));
                                     ui.close();
                                 }
                                 ui.separator();
                                 if ui
-                                    .button(pick(
-                                        self.lang,
-                                        "移除设备并清除信任",
-                                        "Remove device and trust",
-                                    ))
+                                    .button(tr(self.lang, Tr::NativeDrawSideDeviceAndTrust))
                                     .clicked()
                                 {
                                     remove = Some(peer.id.clone());
@@ -1138,9 +1083,9 @@ impl NativeApp {
                         ui.label(RichText::new("SEND").size(12.0).color(ACCENT).strong());
                         ui.label(
                             RichText::new(if self.send_mode == SendMode::Text {
-                                pick(self.lang, "发送文本", "Send text")
+                                tr(self.lang, Tr::NativeDrawSendCardText)
                             } else {
-                                pick(self.lang, "发送文件", "Send files")
+                                tr(self.lang, Tr::NativeDrawSendCardFiles)
                             })
                             .size(24.0)
                             .strong(),
@@ -1161,7 +1106,7 @@ impl NativeApp {
                                 )
                             })
                             .unwrap_or_else(|| {
-                                pick(lang, "未选择设备", "No device selected").to_string()
+                                tr(lang, Tr::NativeDrawSendCardDeviceSelected).to_string()
                             });
                         let color = if target.is_some() { ACCENT } else { MUTED_2 };
                         Frame::new()
@@ -1185,9 +1130,9 @@ impl NativeApp {
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 4.0;
-                            for (mode, zh, en) in [
-                                (SendMode::Files, "文件", "Files"),
-                                (SendMode::Text, "文本", "Text"),
+                            for (mode, key) in [
+                                (SendMode::Files, Tr::NativeDrawSendCardFiles),
+                                (SendMode::Text, Tr::NativeDrawSendCardText),
                             ] {
                                 let active = self.send_mode == mode;
                                 let (fill, color) = if active {
@@ -1196,9 +1141,7 @@ impl NativeApp {
                                     (Color32::TRANSPARENT, MUTED)
                                 };
                                 let button = egui::Button::new(
-                                    RichText::new(pick(self.lang, zh, en))
-                                        .size(13.0)
-                                        .color(color),
+                                    RichText::new(tr(self.lang, key)).size(13.0).color(color),
                                 )
                                 .fill(fill)
                                 .corner_radius(CornerRadius::same(7))
@@ -1233,10 +1176,9 @@ impl NativeApp {
                                     // refuses drops from Explorer, so don't ask
                                     // the user to try something that cannot work.
                                     ui.label(
-                                        RichText::new(pick(
+                                        RichText::new(tr(
                                             self.lang,
-                                            "拖放暂不可用",
-                                            "Drag & drop unavailable",
+                                            Tr::NativeDrawSendCardDropUnavailable,
                                         ))
                                         .size(16.0)
                                         .strong()
@@ -1244,10 +1186,9 @@ impl NativeApp {
                                     );
                                     ui.add(
                                         egui::Label::new(
-                                            RichText::new(pick(
+                                            RichText::new(tr(
                                                 self.lang,
-                                                "以管理员身份运行时，Windows 会阻止从资源管理器拖入文件。请使用下方按钮选择，或以普通身份重新启动 LanToss。",
-                                                "Windows blocks file drops from Explorer while LanToss runs as administrator. Use the buttons below, or restart LanToss without elevation.",
+                                                Tr::NativeDrawSendCardBlocksFileDrops,
                                             ))
                                             .size(12.0)
                                             .color(MUTED_2),
@@ -1257,19 +1198,17 @@ impl NativeApp {
                                 } else {
                                     ui.label(RichText::new("↓").size(28.0).color(ACCENT));
                                     ui.label(
-                                        RichText::new(pick(
+                                        RichText::new(tr(
                                             self.lang,
-                                            "拖入文件或文件夹",
-                                            "Drop files or folders",
+                                            Tr::NativeDrawSendCardFilesOrFolders,
                                         ))
                                         .size(16.0)
                                         .strong(),
                                     );
                                     ui.label(
-                                        RichText::new(pick(
+                                        RichText::new(tr(
                                             self.lang,
-                                            "支持整个目录，目录结构会原样保留",
-                                            "Whole folders are supported; their structure is preserved",
+                                            Tr::NativeDrawSendCardFoldersAreSupported,
                                         ))
                                         .size(12.0)
                                         .color(MUTED_2),
@@ -1278,13 +1217,13 @@ impl NativeApp {
                                 ui.add_space(6.0);
                                 ui.horizontal(|ui| {
                                     if ui
-                                        .button(pick(self.lang, "选择文件", "Choose files"))
+                                        .button(tr(self.lang, Tr::NativeDrawSendCardFiles2))
                                         .clicked()
                                     {
                                         pick_files = true;
                                     }
                                     if ui
-                                        .button(pick(self.lang, "选择文件夹", "Choose folder"))
+                                        .button(tr(self.lang, Tr::NativeDrawSendCardFolder))
                                         .clicked()
                                     {
                                         pick_folder = true;
@@ -1322,7 +1261,10 @@ impl NativeApp {
                                 .color(MUTED),
                             );
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.button(pick(self.lang, "清空", "Clear")).clicked() {
+                                if ui
+                                    .button(tr(self.lang, Tr::NativeDrawSendCardClear))
+                                    .clicked()
+                                {
                                     self.files.clear();
                                 }
                             });
@@ -1385,11 +1327,7 @@ impl NativeApp {
                     ui.add_space(10.0);
                     ui.add(
                         egui::TextEdit::singleline(&mut self.message)
-                            .hint_text(pick(
-                                self.lang,
-                                "附一句话（可选）",
-                                "Add a message (optional)",
-                            ))
+                            .hint_text(tr(self.lang, Tr::NativeDrawSendCardAMessageOptional))
                             .desired_width(f32::INFINITY),
                     );
                 } else {
@@ -1405,11 +1343,7 @@ impl NativeApp {
                             ui.set_width(ui.available_width());
                             ui.add(
                                 egui::TextEdit::multiline(&mut self.text_body)
-                                    .hint_text(pick(
-                                        self.lang,
-                                        "粘贴或输入要发送的文本…",
-                                        "Paste or type the text to send…",
-                                    ))
+                                    .hint_text(tr(self.lang, Tr::NativeDrawSendCardOrTypeThe))
                                     .desired_rows(6)
                                     .desired_width(f32::INFINITY),
                             );
@@ -1471,13 +1405,9 @@ impl NativeApp {
                         ui.label(RichText::new(address).size(12.0).color(MUTED_2).monospace());
                     } else {
                         ui.label(
-                            RichText::new(pick(
-                                self.lang,
-                                "点击左侧设备以选择接收方",
-                                "Select a device on the left as the receiver",
-                            ))
-                            .size(12.0)
-                            .color(MUTED_2),
+                            RichText::new(tr(self.lang, Tr::NativeDrawSendCardADeviceOn))
+                                .size(12.0)
+                                .color(MUTED_2),
                         );
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -1489,11 +1419,11 @@ impl NativeApp {
                         };
                         let enabled = !self.busy_send && can_send && has_target;
                         let label = if self.busy_send {
-                            pick(self.lang, "发送中…", "Sending…")
+                            tr(self.lang, Tr::NativeDrawSendCardSending)
                         } else if self.send_mode == SendMode::Text {
-                            pick(self.lang, "发送文本  →", "Send text  →")
+                            tr(self.lang, Tr::NativeDrawSendCardText2)
                         } else {
-                            pick(self.lang, "发送  →", "Send  →")
+                            tr(self.lang, Tr::NativeDrawSendCardSend)
                         };
                         if ui
                             .add_enabled(
@@ -1522,7 +1452,11 @@ impl NativeApp {
     }
 
     fn draw_active(&mut self, ui: &mut egui::Ui) {
-        section_header(ui, "TRANSFERS", pick(self.lang, "传输任务", "Transfers"));
+        section_header(
+            ui,
+            "TRANSFERS",
+            tr(self.lang, Tr::NativeDrawActiveTransfers),
+        );
         let active: Vec<TransferView> = self
             .snapshot
             .transfers
@@ -1532,13 +1466,9 @@ impl NativeApp {
             .collect();
         if active.is_empty() {
             ui.label(
-                RichText::new(pick(
-                    self.lang,
-                    "暂无进行中的传输",
-                    "No transfers in progress",
-                ))
-                .size(12.0)
-                .color(MUTED_2),
+                RichText::new(tr(self.lang, Tr::NativeDrawActiveTransfersInProgress))
+                    .size(12.0)
+                    .color(MUTED_2),
             );
             return;
         }
@@ -1576,9 +1506,9 @@ impl NativeApp {
                                 RichText::new(format!(
                                     "{} {}",
                                     if incoming {
-                                        pick(self.lang, "来自", "From")
+                                        tr(self.lang, Tr::NativeDrawActiveFrom)
                                     } else {
-                                        pick(self.lang, "发送给", "To")
+                                        tr(self.lang, Tr::NativeDrawActiveTo)
                                     },
                                     transfer.peer_alias
                                 ))
@@ -1675,9 +1605,12 @@ impl NativeApp {
                                 if ui
                                     .add(
                                         egui::Button::new(
-                                            RichText::new(pick(self.lang, "取消", "Cancel"))
-                                                .size(12.0)
-                                                .color(DANGER),
+                                            RichText::new(tr(
+                                                self.lang,
+                                                Tr::NativeDrawActiveCancel,
+                                            ))
+                                            .size(12.0)
+                                            .color(DANGER),
                                         )
                                         .fill(Color32::TRANSPARENT)
                                         .stroke(Stroke::new(1.0, DANGER)),
@@ -1687,16 +1620,22 @@ impl NativeApp {
                                     actions.push(TransferAction::Cancel(transfer.id.clone()));
                                 }
                             } else if transfer.status == TransferStatus::Pending {
-                                if ui.button(pick(self.lang, "拒绝", "Decline")).clicked() {
+                                if ui
+                                    .button(tr(self.lang, Tr::NativeDrawActiveDecline))
+                                    .clicked()
+                                {
                                     actions.push(TransferAction::Decline(transfer.id.clone()));
                                 }
                                 if ui
                                     .add(
                                         egui::Button::new(
-                                            RichText::new(pick(self.lang, "接收", "Receive"))
-                                                .size(12.0)
-                                                .strong()
-                                                .color(Color32::WHITE),
+                                            RichText::new(tr(
+                                                self.lang,
+                                                Tr::NativeDrawActiveReceive,
+                                            ))
+                                            .size(12.0)
+                                            .strong()
+                                            .color(Color32::WHITE),
                                         )
                                         .fill(ACCENT)
                                         .corner_radius(CornerRadius::same(6)),
@@ -1709,7 +1648,7 @@ impl NativeApp {
                                 && transfer.direction == Direction::Incoming
                                 && transfer.save_dir.is_some()
                                 && ui
-                                    .button(pick(self.lang, "打开文件夹", "Open folder"))
+                                    .button(tr(self.lang, Tr::NativeDrawActiveFolder))
                                     .clicked()
                             {
                                 actions.push(TransferAction::Open(transfer.id.clone()));
@@ -1736,10 +1675,7 @@ impl NativeApp {
                             true,
                         );
                     } else {
-                        self.toast(
-                            pick(self.lang, "已拒绝本次传输", "Transfer declined"),
-                            false,
-                        );
+                        self.toast(tr(self.lang, Tr::NativeDrawActiveDeclined), false);
                         self.dismissed_incoming.insert(id);
                         self.refresh();
                     }
@@ -1751,7 +1687,7 @@ impl NativeApp {
     }
 
     fn draw_history(&mut self, ui: &mut egui::Ui) {
-        section_header(ui, "RECENT", pick(self.lang, "最近记录", "Recent"));
+        section_header(ui, "RECENT", tr(self.lang, Tr::NativeDrawHistoryRecent));
         let history: Vec<TransferView> = self
             .snapshot
             .transfers
@@ -1762,7 +1698,7 @@ impl NativeApp {
             .collect();
         if history.is_empty() {
             ui.label(
-                RichText::new(pick(self.lang, "还没有传输记录", "No transfer history yet"))
+                RichText::new(tr(self.lang, Tr::NativeDrawHistoryTransferHistoryYet))
                     .size(12.0)
                     .color(MUTED_2),
             );
@@ -1825,7 +1761,9 @@ impl NativeApp {
                             if transfer.direction == Direction::Incoming
                                 && transfer.status == TransferStatus::Completed
                                 && transfer.save_dir.is_some()
-                                && ui.button(pick(self.lang, "打开", "Open")).clicked()
+                                && ui
+                                    .button(tr(self.lang, Tr::NativeDrawHistoryOpen))
+                                    .clicked()
                             {
                                 open = Some(transfer.id.clone());
                             }
@@ -1969,11 +1907,7 @@ impl NativeApp {
                 ui.add_space(8.0);
                 ui.checkbox(
                     &mut self.trust_incoming,
-                    pick(
-                        self.lang,
-                        "信任此设备，之后自动接收",
-                        "Trust this device and auto-accept from now on",
-                    ),
+                    tr(self.lang, Tr::NativeDrawIncomingThisDeviceAnd),
                 );
                 ui.label(
                     RichText::new(display_fingerprint(&transfer.peer_fingerprint))
@@ -1985,7 +1919,7 @@ impl NativeApp {
                 ui.horizontal(|ui| {
                     if ui
                         .add(
-                            egui::Button::new(pick(self.lang, "拒绝", "Decline"))
+                            egui::Button::new(tr(self.lang, Tr::NativeDrawActiveDecline))
                                 .fill(Color32::TRANSPARENT)
                                 .stroke(Stroke::new(1.0, MUTED_2))
                                 .min_size(Vec2::new(96.0, 38.0)),
@@ -1998,13 +1932,9 @@ impl NativeApp {
                         if ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new(pick(
-                                        self.lang,
-                                        "接收文件  →",
-                                        "Receive files  →",
-                                    ))
-                                    .strong()
-                                    .color(Color32::WHITE),
+                                    RichText::new(tr(self.lang, Tr::NativeDrawIncomingFiles))
+                                        .strong()
+                                        .color(Color32::WHITE),
                                 )
                                 .fill(ACCENT)
                                 .corner_radius(CornerRadius::same(8))
@@ -2025,17 +1955,9 @@ impl NativeApp {
                     self.incoming_id = None;
                     self.toast(
                         if self.trust_incoming {
-                            pick(
-                                self.lang,
-                                "已接受；该设备已信任，之后将自动接收",
-                                "Accepted; this device is now trusted and will be auto-accepted",
-                            )
+                            tr(self.lang, Tr::NativeDrawIncomingThisDeviceIs)
                         } else {
-                            pick(
-                                self.lang,
-                                "已接受，正在接收文件",
-                                "Accepted — receiving files",
-                            )
+                            tr(self.lang, Tr::NativeDrawIncomingReceivingFiles)
                         },
                         false,
                     );
@@ -2055,10 +1977,7 @@ impl NativeApp {
                 Ok(_) => {
                     self.dismissed_incoming.insert(id.clone());
                     self.incoming_id = None;
-                    self.toast(
-                        pick(self.lang, "已拒绝本次传输", "Transfer declined"),
-                        false,
-                    );
+                    self.toast(tr(self.lang, Tr::NativeDrawActiveDeclined), false);
                     self.refresh();
                 }
                 Err(err) => self.toast(
@@ -2095,27 +2014,19 @@ impl NativeApp {
                 ui.set_width(420.0);
                 ui.label(RichText::new("MANUAL").size(12.0).color(ACCENT).strong());
                 ui.label(
-                    RichText::new(pick(self.lang, "手动添加设备", "Add device manually"))
+                    RichText::new(tr(self.lang, Tr::NativeDrawAddPeerDeviceManually))
                         .size(22.0)
                         .strong(),
                 );
                 ui.label(
-                    RichText::new(pick(
-                        self.lang,
-                        "输入对方界面顶部显示的地址；自动发现被防火墙拦截时使用。",
-                        "Enter the address shown at the top of the other device's UI; use this when discovery is blocked by a firewall.",
-                    ))
-                    .size(12.0)
-                    .color(MUTED),
+                    RichText::new(tr(self.lang, Tr::NativeDrawAddPeerTheAddressShown))
+                        .size(12.0)
+                        .color(MUTED),
                 );
                 ui.add_space(10.0);
                 let edit = ui.add(
                     egui::TextEdit::singleline(&mut self.add_peer_addr)
-                        .hint_text(pick(
-                            self.lang,
-                            "192.168.1.23 或 192.168.1.23:53317",
-                            "192.168.1.23 or 192.168.1.23:53317",
-                        ))
+                        .hint_text(tr(self.lang, Tr::NativeDrawAddPeerAddressExample))
                         .desired_width(f32::INFINITY),
                 );
                 if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -2126,7 +2037,10 @@ impl NativeApp {
                 }
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
-                    if ui.button(pick(self.lang, "取消", "Cancel")).clicked() {
+                    if ui
+                        .button(tr(self.lang, Tr::NativeDrawActiveCancel))
+                        .clicked()
+                    {
                         close = true;
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -2134,9 +2048,9 @@ impl NativeApp {
                             .add_enabled(
                                 !self.add_peer_pending,
                                 egui::Button::new(if self.add_peer_pending {
-                                    pick(self.lang, "正在连接…", "Connecting…")
+                                    tr(self.lang, Tr::NativeDrawAddPeerConnecting)
                                 } else {
-                                    pick(self.lang, "连接并添加", "Connect and add")
+                                    tr(self.lang, Tr::NativeDrawAddPeerAndAdd)
                                 })
                                 .fill(ACCENT)
                                 .corner_radius(CornerRadius::same(8)),
@@ -2182,13 +2096,13 @@ impl NativeApp {
                         .strong(),
                 );
                 ui.label(
-                    RichText::new(pick(self.lang, "设置", "Settings"))
+                    RichText::new(tr(self.lang, Tr::NativeDrawTopSettings))
                         .size(22.0)
                         .strong(),
                 );
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new(pick(self.lang, "本机名称", "Device name"))
+                    RichText::new(tr(self.lang, Tr::NativeDrawSettingsName))
                         .size(12.0)
                         .color(MUTED),
                 );
@@ -2197,7 +2111,7 @@ impl NativeApp {
                         .desired_width(f32::INFINITY),
                 );
                 ui.label(
-                    RichText::new(pick(self.lang, "接收文件保存到", "Save received files to"))
+                    RichText::new(tr(self.lang, Tr::NativeDrawSettingsReceivedFilesTo))
                         .size(12.0)
                         .color(MUTED),
                 );
@@ -2206,40 +2120,27 @@ impl NativeApp {
                         egui::TextEdit::singleline(&mut self.settings_download_dir)
                             .desired_width(ui.available_width() - 74.0),
                     );
-                    if ui.button(pick(self.lang, "浏览…", "Browse…")).clicked() {
+                    if ui
+                        .button(tr(self.lang, Tr::NativeDrawSettingsBrowse))
+                        .clicked()
+                    {
                         browse = true;
                     }
                 });
                 ui.add_space(4.0);
                 ui.checkbox(
                     &mut self.settings_auto_accept,
-                    pick(
-                        self.lang,
-                        "自动接收受信任设备",
-                        "Auto-accept trusted devices",
-                    ),
+                    tr(self.lang, Tr::NativeDrawSettingsAcceptTrustedDevices),
                 )
-                .on_hover_text(pick(
-                    self.lang,
-                    "仅对已固定指纹生效",
-                    "Pinned fingerprints only",
-                ));
+                .on_hover_text(tr(self.lang, Tr::NativeDrawSettingsFingerprintsOnly));
                 ui.checkbox(
                     &mut self.settings_open_folder,
-                    pick(
-                        self.lang,
-                        "接收完成后自动打开文件夹",
-                        "Open the folder when a transfer completes",
-                    ),
+                    tr(self.lang, Tr::NativeDrawSettingsTheFolderWhen),
                 )
-                .on_hover_text(pick(
-                    self.lang,
-                    "仅在接收端生效",
-                    "Receiver side only",
-                ));
+                .on_hover_text(tr(self.lang, Tr::NativeDrawSettingsSideOnly));
                 ui.add_space(6.0);
                 ui.label(
-                    RichText::new(pick(self.lang, "界面语言", "Language"))
+                    RichText::new(tr(self.lang, Tr::NativeDrawSettingsLanguage))
                         .size(12.0)
                         .color(MUTED),
                 );
@@ -2258,20 +2159,15 @@ impl NativeApp {
                     .inner_margin(Margin::same(9))
                     .show(ui, |ui| {
                         ui.label(
-                            RichText::new(pick(
+                            RichText::new(tr(
                                 self.lang,
-                                "后量子加密已启用",
-                                "Post-quantum encryption enabled",
+                                Tr::NativeDrawSettingsQuantumEncryptionEnabled,
                             ))
                             .size(12.0)
                             .color(ACCENT)
                             .strong(),
                         )
-                        .on_hover_text(pick(
-                            self.lang,
-                            "密钥交换使用 ML-KEM-768 + X25519，设备身份使用 ML-DSA-65。",
-                            "Key exchange uses ML-KEM-768 + X25519; device identity uses ML-DSA-65.",
-                        ));
+                        .on_hover_text(tr(self.lang, Tr::NativeDrawSettingsExchangeUsesMl));
                         ui.label(
                             RichText::new("TLS 1.3 · X25519MLKEM768 · ML-DSA-65")
                                 .size(11.0)
@@ -2295,11 +2191,7 @@ impl NativeApp {
                             .color(MUTED_2)
                             .monospace(),
                         )
-                        .on_hover_text(pick(
-                            self.lang,
-                            "双方首次连接会固定此指纹；指纹变化时将拒绝连接。",
-                            "The fingerprint is pinned on first contact; a changed fingerprint is rejected.",
-                        ));
+                        .on_hover_text(tr(self.lang, Tr::NativeDrawSettingsFingerprintIsPinned));
                         ui.label(
                             RichText::new(pick_owned(
                                 self.lang,
@@ -2322,11 +2214,14 @@ impl NativeApp {
                     });
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
-                    if ui.button(pick(self.lang, "取消", "Cancel")).clicked() {
+                    if ui
+                        .button(tr(self.lang, Tr::NativeDrawActiveCancel))
+                        .clicked()
+                    {
                         close = true;
                     }
                     if ui
-                        .button(pick(self.lang, "复制指纹", "Copy fingerprint"))
+                        .button(tr(self.lang, Tr::NativeDrawTopFingerprint))
                         .clicked()
                     {
                         copy = Some(display_fingerprint(
@@ -2334,7 +2229,7 @@ impl NativeApp {
                         ));
                     }
                     if ui
-                        .button(pick(self.lang, "打开网页界面", "Open web UI"))
+                        .button(tr(self.lang, Tr::NativeDrawSettingsWebUi))
                         .clicked()
                     {
                         let _ = webbrowser::open(&self.snapshot.device.ui_url);
@@ -2343,7 +2238,7 @@ impl NativeApp {
                         if ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new(pick(self.lang, "保存设置", "Save settings"))
+                                    RichText::new(tr(self.lang, Tr::NativeDrawSettingsSettings))
                                         .color(Color32::WHITE),
                                 )
                                 .fill(ACCENT)
@@ -2365,15 +2260,12 @@ impl NativeApp {
         }
         if let Some(text) = copy {
             ctx.copy_text(text);
-            self.toast(
-                pick(self.lang, "设备指纹已复制", "Device fingerprint copied"),
-                false,
-            );
+            self.toast(tr(self.lang, Tr::NativeDrawTopFingerprintCopied), false);
         }
         if save {
             self.save_settings();
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(
-                pick(self.lang, "LanToss · 局域网快传", "LanToss · LAN Transfer").to_string(),
+                tr(self.lang, Tr::NativeRunLanTransfer).to_string(),
             ));
         } else if close || response.should_close() {
             self.show_settings = false;
@@ -2444,34 +2336,26 @@ async fn wait_for_accept(state: &Arc<AppState>, id: &str, lang: Lang) -> Result<
     let deadline = tokio::time::Instant::now() + Duration::from_secs(5 * 60);
     loop {
         let Some(view) = state.transfer_view(id) else {
-            bail!(pick(
-                lang,
-                "传输任务已不存在",
-                "The transfer no longer exists"
-            ));
+            bail!(tr(lang, Tr::NativeWaitForAcceptTransferNoLonger));
         };
         match view.status {
             TransferStatus::Accepted | TransferStatus::Transferring => return Ok(()),
             TransferStatus::Pending => {}
             TransferStatus::Declined => {
-                bail!(pick(lang, "对方拒绝接收", "The other device declined"))
+                bail!(tr(lang, Tr::NativeWaitForAcceptOtherDeviceDeclined))
             }
             TransferStatus::Cancelled => {
-                bail!(pick(lang, "传输已取消", "The transfer was cancelled"))
+                bail!(tr(lang, Tr::NativeWaitForAcceptTransferWasCancelled))
             }
             TransferStatus::Failed => bail!(
                 "{}",
                 view.error
-                    .unwrap_or_else(|| pick(lang, "传输失败", "Transfer failed").to_string())
+                    .unwrap_or_else(|| tr(lang, Tr::NativeWaitForAcceptFailed).to_string())
             ),
             TransferStatus::Completed => return Ok(()),
         }
         if tokio::time::Instant::now() >= deadline {
-            bail!(pick(
-                lang,
-                "等待对方确认超时",
-                "Timed out waiting for the other device"
-            ));
+            bail!(tr(lang, Tr::NativeWaitForAcceptOutWaitingFor));
         }
         tokio::time::sleep(Duration::from_millis(400)).await;
     }
@@ -2710,13 +2594,13 @@ fn file_extension(name: &str) -> String {
 
 fn status_label(lang: Lang, status: TransferStatus) -> &'static str {
     match status {
-        TransferStatus::Pending => pick(lang, "等待确认", "Waiting"),
-        TransferStatus::Accepted => pick(lang, "已接受", "Accepted"),
-        TransferStatus::Transferring => pick(lang, "传输中", "Transferring"),
-        TransferStatus::Completed => pick(lang, "已完成", "Completed"),
-        TransferStatus::Declined => pick(lang, "已拒绝", "Declined"),
-        TransferStatus::Cancelled => pick(lang, "已取消", "Cancelled"),
-        TransferStatus::Failed => pick(lang, "失败", "Failed"),
+        TransferStatus::Pending => tr(lang, Tr::NativeStatusLabelWaiting),
+        TransferStatus::Accepted => tr(lang, Tr::NativeStatusLabelAccepted),
+        TransferStatus::Transferring => tr(lang, Tr::NativeStatusLabelTransferring),
+        TransferStatus::Completed => tr(lang, Tr::NativeStatusLabelCompleted),
+        TransferStatus::Declined => tr(lang, Tr::NativeStatusLabelDeclined),
+        TransferStatus::Cancelled => tr(lang, Tr::NativeStatusLabelCancelled),
+        TransferStatus::Failed => tr(lang, Tr::NativeStatusLabelFailed),
     }
 }
 

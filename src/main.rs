@@ -18,7 +18,7 @@ use tracing_subscriber::EnvFilter;
 use lantoss::client::{self, LocalIdentity, PeerTarget};
 use lantoss::config::{AppPaths, Settings};
 use lantoss::http::{self, ServerOptions};
-use lantoss::i18n::{Lang, pick, pick_owned};
+use lantoss::i18n::{Lang, Tr, pick_owned, tr};
 use lantoss::model::{
     CompleteResponse, DeviceInfo, FileMeta, PROTOCOL, RemoteStatus, TransferRequest,
     TransferStatus, VERSION,
@@ -322,52 +322,42 @@ async fn run() -> Result<()> {
     let ui_url = format!("http://127.0.0.1:{}", handle.ui_addr.port());
     let api = format_address(&local_ip, handle.api_addr.port());
     println!();
-    println!("  {}", pick(lang, "LanToss 已启动", "LanToss started"));
+    println!("  {}", tr(lang, Tr::NativeRunStarted));
     println!("  ─────────────────────────────────────────");
     println!(
         "  {}      {}  ({})",
-        pick(lang, "本机", "Device"),
+        tr(lang, Tr::NativeRunDevice),
         handle.state.local_info().alias,
         local_ip
     );
-    println!("  {}      {ui_url}", pick(lang, "界面", "UI"));
-    println!("  {}      https://{api}", pick(lang, "传输", "Transfer"));
+    println!("  {}      {ui_url}", tr(lang, Tr::NativeRunUi));
+    println!("  {}      https://{api}", tr(lang, Tr::NativeRunTransfer));
     println!(
         "  {}    {}",
-        pick(lang, "保存到", "Save to"),
+        tr(lang, Tr::NativeRunTo),
         handle.state.settings().download_dir.display()
     );
     println!(
         "  {}      {}",
-        pick(lang, "配置", "Config"),
+        tr(lang, Tr::NativeRunConfig),
         handle.state.paths.root.display()
     );
     println!(
         "  {}      {}",
-        pick(lang, "指纹", "Fingerprint"),
+        tr(lang, Tr::NativeRunFingerprint),
         display_fingerprint(&cert.fingerprint)
     );
     println!("  ─────────────────────────────────────────");
-    println!(
-        "  {}\n",
-        pick(
-            lang,
-            "关闭窗口或按 Ctrl+C 退出",
-            "Close the window or press Ctrl+C to quit"
-        )
-    );
+    println!("  {}\n", tr(lang, Tr::NativeRunTheWindowOr));
 
     if use_native {
         #[cfg(feature = "native")]
         {
-            println!(
-                "  {}\n",
-                pick(lang, "正在打开原生界面…", "Opening the native window…")
-            );
+            println!("  {}\n", tr(lang, Tr::NativeRunTheNativeWindow));
             match lantoss::native::run(Arc::clone(&handle.state), tokio::runtime::Handle::current())
             {
                 Ok(()) => {
-                    println!("\n{}", pick(lang, "正在关闭…", "Shutting down…"));
+                    println!("\n{}", tr(lang, Tr::NativeRunDown));
                     handle.shutdown().await;
                     return Ok(());
                 }
@@ -381,14 +371,7 @@ async fn run() -> Result<()> {
                             format!("Native UI failed to start: {err}")
                         )
                     );
-                    eprintln!(
-                        "{}\n",
-                        pick(
-                            lang,
-                            "将回退到浏览器界面。",
-                            "Falling back to the browser UI."
-                        )
-                    );
+                    eprintln!("{}\n", tr(lang, Tr::NativeRunBackToThe));
                 }
             }
         }
@@ -409,7 +392,7 @@ async fn run() -> Result<()> {
     }
 
     tokio::signal::ctrl_c().await.context("监听退出信号失败")?;
-    println!("\n{}", pick(lang, "正在关闭…", "Shutting down…"));
+    println!("\n{}", tr(lang, Tr::NativeRunDown));
     handle.shutdown().await;
     Ok(())
 }
@@ -423,40 +406,44 @@ fn print_info(
 ) {
     let lang = Lang::from_code(&settings.language);
     println!("LanToss {VERSION}");
-    println!("  {}     {}", pick(lang, "名称", "Name"), settings.alias);
+    println!(
+        "  {}     {}",
+        tr(lang, Tr::NativePrintInfoName),
+        settings.alias
+    );
     println!("  ID       {}", identity.id);
     println!(
         "  {}     {}",
-        pick(lang, "指纹", "Fingerprint"),
+        tr(lang, Tr::NativeRunFingerprint),
         display_fingerprint(&cert.fingerprint)
     );
     println!(
         "  {}     http://127.0.0.1:{}",
-        pick(lang, "界面", "UI"),
+        tr(lang, Tr::NativeRunUi),
         settings.ui_port
     );
     println!(
         "  {}     https://{local_ip}:{}",
-        pick(lang, "传输", "Transfer"),
+        tr(lang, Tr::NativeRunTransfer),
         settings.port
     );
     println!(
         "  {} {}",
-        pick(lang, "下载目录", "Download dir"),
+        tr(lang, Tr::NativePrintInfoDir),
         settings.download_dir.display()
     );
     println!(
         "  {} {}",
-        pick(lang, "配置目录", "Config dir"),
+        tr(lang, Tr::NativePrintInfoDir2),
         paths.root.display()
     );
     println!(
         "  {} {}",
-        pick(lang, "发现服务", "Discovery"),
+        tr(lang, Tr::NativePrintInfoDiscovery),
         if settings.discovery {
-            pick(lang, "开启", "on")
+            tr(lang, Tr::NativePrintInfoOn)
         } else {
-            pick(lang, "关闭", "off")
+            tr(lang, Tr::NativePrintInfoOff)
         }
     );
 }
