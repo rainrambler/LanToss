@@ -808,6 +808,16 @@ impl NativeApp {
                                         .color(MUTED_2)
                                         .monospace(),
                                     );
+                                    ui.label(
+                                        RichText::new(pick(
+                                            self.lang,
+                                            "后量子 · TLS 1.3",
+                                            "POST-QUANTUM · TLS 1.3",
+                                        ))
+                                        .size(9.5)
+                                        .color(ACCENT)
+                                        .extra_letter_spacing(0.6),
+                                    );
                                 });
                                 ui.add_space(6.0);
                                 ui.label(
@@ -817,7 +827,12 @@ impl NativeApp {
                                     .size(12.0)
                                     .color(MUTED_2)
                                     .monospace(),
-                                );
+                                )
+                                .on_hover_text(pick(
+                                    self.lang,
+                                    "ML-DSA-65 后量子身份指纹",
+                                    "ML-DSA-65 post-quantum identity fingerprint",
+                                ));
                             });
                         });
 
@@ -2242,6 +2257,28 @@ impl NativeApp {
                     .corner_radius(CornerRadius::same(9))
                     .inner_margin(Margin::same(9))
                     .show(ui, |ui| {
+                        ui.label(
+                            RichText::new(pick(
+                                self.lang,
+                                "后量子加密已启用",
+                                "Post-quantum encryption enabled",
+                            ))
+                            .size(12.0)
+                            .color(ACCENT)
+                            .strong(),
+                        )
+                        .on_hover_text(pick(
+                            self.lang,
+                            "密钥交换使用 ML-KEM-768 + X25519，设备身份使用 ML-DSA-65。",
+                            "Key exchange uses ML-KEM-768 + X25519; device identity uses ML-DSA-65.",
+                        ));
+                        ui.label(
+                            RichText::new("TLS 1.3 · X25519MLKEM768 · ML-DSA-65")
+                                .size(11.0)
+                                .color(MUTED_2)
+                                .monospace(),
+                        );
+                        ui.add_space(4.0);
                         ui.label(
                             RichText::new(pick_owned(
                                 self.lang,

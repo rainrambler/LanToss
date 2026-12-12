@@ -18,7 +18,7 @@
 LanToss 是一个用 Rust 编写的跨平台局域网文件传输工具。它参考了 [LANDrop](https://landrop.app/) 与 [LocalSend](https://localsend.org/) 的产品思路，但使用自己的传输协议：
 
 - 同一局域网内通过 UDP 组播自动发现设备；
-- 使用自签名证书建立 **双向 TLS（mTLS）**，并用 SHA-256 指纹固定设备身份；
+- 使用 ML-DSA-65 自签名证书建立 **TLS 1.3 双向认证（mTLS）**，密钥交换为 **X25519MLKEM768**，并用 SHA-256 指纹固定设备身份；
 - 文件从桌面原生窗口、浏览器、命令行或 Android APP 流式传输到对方磁盘；
 - 桌面端、Web 端和 Android 端共享同一套 Rust 传输内核。
 
@@ -62,7 +62,7 @@ LanToss 是一个用 Rust 编写的跨平台局域网文件传输工具。它参
 | Android 8.0+ | ✅ 已实测 | arm64-v8a / x86_64 APK |
 | iOS 16+ | 🚧 方案已就绪，待实现 | Rust 静态库 + Swift 壳 + WKWebView，见 [docs/IOS.md](docs/IOS.md) |
 
-Rust **1.95+**，edition 2021。桌面原生界面需要可用的 OpenGL 驱动。
+Rust **1.95+**，edition 2024。桌面原生界面需要可用的 OpenGL 驱动；后量子 TLS 依赖 CMake 3.20+ 与 C 工具链（`aws-lc-sys`）。
 
 ## 快速开始
 
@@ -202,13 +202,15 @@ lantoss --alias "会议室电脑" --config-dir ./config send --to 192.168.1.23 .
 
 ## 安全模型
 
-- **双向 TLS**：每个实例生成自己的自签名证书，客户端证书是强制要求；
+- **后量子双向 TLS**：每个实例生成自己的 ML-DSA-65 自签名证书，客户端证书是强制要求；
+- **抗量子密钥交换**：仅使用 TLS 1.3 与 X25519MLKEM768（ML-KEM-768 + X25519），不启用 TLS 1.2 或纯椭圆曲线/RSA 密钥交换；
 - **指纹固定（TOFU）**：首次连接记录证书 SHA-256 指纹，后续指纹变化直接拒绝；
 - **路径安全**：拒绝绝对路径、`..`、盘符和危险文件名，只允许写入本次会话目录；
 - **本地界面保护**：UI 只监听 `127.0.0.1`，`/api/*` 需要启动时随机生成的 `X-LanToss-Token`；
 - **不经过云端**：没有账号、遥测或第三方服务器。
 
-更完整的设计见 [docs/PROTOCOL.md](docs/PROTOCOL.md)。
+更完整的设计见 [docs/PROTOCOL.md](docs/PROTOCOL.md)，后量子迁移细节见
+[docs/POST-QUANTUM.md](docs/POST-QUANTUM.md)。
 
 ## 架构
 
@@ -293,4 +295,4 @@ tests/             集成测试
 
 - 产品思路参考 [LANDrop](https://landrop.app/) 与 [LocalSend](https://localsend.org/)；
 - 桌面界面基于 [egui](https://github.com/emilk/egui) / [eframe](https://github.com/emilk/egui/tree/master/crates/eframe)；
-- TLS、HTTP 与异步运行时分别使用 [rustls](https://github.com/rustls/rustls)、[hyper](https://hyper.rs/) 和 [Tokio](https://tokio.rs/)。
+- TLS、HTTP 与异步运行时分别使用 [rustls](https://github.com/rustls/rustls)（[aws-lc-rs](https://github.com/aws/aws-lc-rs) 提供 ML-KEM/ML-DSA）、[hyper](https://hyper.rs/) 和 [Tokio](https://tokio.rs/)。

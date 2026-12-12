@@ -33,7 +33,7 @@ fn server_cell() -> &'static Mutex<Option<AndroidServer>> {
 /// # Safety
 ///
 /// Called by the JVM with a valid `JNIEnv` and local string references.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "system" fn Java_com_lantoss_app_NativeBridge_start(
     env: *mut JNIEnv,
     _class: jclass,
@@ -62,7 +62,7 @@ pub unsafe extern "system" fn Java_com_lantoss_app_NativeBridge_start(
 /// # Safety
 ///
 /// Called by the JVM with a valid `JNIEnv`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "system" fn Java_com_lantoss_app_NativeBridge_stop(
     env: *mut JNIEnv,
     _class: jclass,

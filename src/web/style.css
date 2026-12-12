@@ -937,6 +937,11 @@ section { scroll-margin-top: 20px; }
 .switch-row input:checked + .switch::after { transform: translateX(15px); background: var(--accent); }
 
 .identity-panel { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+.pq-note { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; padding: 10px 11px; border: 1px solid rgba(229, 72, 77, 0.28); border-radius: 9px; background: rgba(229, 72, 77, 0.07); }
+.pq-badge { flex: 0 0 auto; padding: 2px 7px; border-radius: 999px; background: rgba(229, 72, 77, 0.18); color: var(--accent); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.03em; white-space: nowrap; }
+.pq-note > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pq-note strong { color: var(--text); font-size: var(--fs-sm); font-weight: 500; }
+.pq-note div > span { color: var(--muted-2); font-family: var(--mono); font-size: var(--fs-xs); word-break: break-all; }
 .identity-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 5px 0; color: var(--muted-2); font-size: var(--fs-xs); }
 .identity-row > span:not(.hint-dot) { flex: 0 0 68px; }
 .identity-row code { flex: 1; }

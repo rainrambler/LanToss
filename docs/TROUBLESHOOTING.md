@@ -133,42 +133,47 @@ send a zip archive.
 
 ## Build issues
 
-### `error: failed to run custom build command for ring`
+### `error: failed to run custom build command for aws-lc-sys`
 
-Install a C toolchain and the Android NDK when cross-compiling. On Linux:
+`aws-lc-sys` (the provider behind ML-KEM and ML-DSA) compiles AWS-LC through
+CMake. Install CMake plus a C toolchain.
+
+On Linux:
 
 ```bash
-sudo apt install build-essential pkg-config
+sudo apt install build-essential cmake
 ```
+
+On macOS, install the Xcode command-line tools and CMake (`brew install cmake`).
 
 On Windows, use the Visual Studio Build Tools "Desktop development with C++"
-workload.
+workload; CMake ships with Visual Studio. NASM is downloaded automatically by
+the `prebuilt-nasm` feature enabled through rustls, so a separate NASM install
+is not required.
 
-### Android: `ring` cannot find the NDK compiler or archiver
+### Android: `aws-lc-sys` cannot find the NDK, CMake, or Ninja
 
-`ring` compiles its C and assembly through `cc`. That lookup expects
-`<triple>-clang` and `<triple>-ar` on `PATH`, but the NDK names the wrapper with
-an API suffix (`aarch64-linux-android26-clang`) and ships no
-`aarch64-linux-android-ar` at all, so a hand-written `cargo build`/`cargo rustc`
-fails inside `ring`'s build script:
-
-```text
-error: failed to run custom build command for `ring v0.17.14`
-error occurred in cc-rs: failed to find tool "aarch64-linux-android-clang"
-```
-
-or, once clang is provided, the archiver step fails the same way:
+Cross-compiling `aws-lc-sys` needs the NDK root plus a generator and compiler
+that CMake can use. The NDK names its clang wrapper with an API suffix
+(`aarch64-linux-android26-clang`) and ships no `aarch64-linux-android-ar`, so a
+hand-written `cargo build`/`cargo rustc` fails unless both are exported:
 
 ```text
-error occurred in cc-rs: failed to find tool "aarch64-linux-android-ar"
+error: failed to run custom build command for `aws-lc-sys v0.46.0`
+CMake Error: ... CMAKE_C_COMPILER not set
 ```
 
-Point both variables at the NDK, using the underscore form of the triple:
+Point the variables at the NDK, using the underscore form of the triple:
 
 ```powershell
-$ndk = "$env:ANDROID_HOME\ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin"
-$env:CC_aarch64_linux_android = "$ndk\aarch64-linux-android26-clang.cmd"
-$env:AR_aarch64_linux_android = "$ndk\llvm-ar.exe"
+$ndkRoot = "$env:ANDROID_HOME\ndk\28.2.13676358"
+$bin = "$ndkRoot\toolchains\llvm\prebuilt\windows-x86_64\bin"
+$env:ANDROID_NDK_ROOT = $ndkRoot
+$env:ANDROID_NDK = $ndkRoot
+$env:CMAKE_GENERATOR = "Ninja"
+$env:PATH = "$env:ANDROID_HOME\cmake\3.22.1\bin;$env:PATH"
+$env:CC_aarch64_linux_android = "$bin\aarch64-linux-android26-clang.cmd"
+$env:AR_aarch64_linux_android = "$bin\llvm-ar.exe"
 ```
 
 Repeat for `x86_64_linux_android`. `android\build-rust.ps1` (and therefore
@@ -178,12 +183,10 @@ hand.
 
 ### Android: `clang: error: unable to make temporary file: Permission denied`
 
-This one appears after the compiler and archiver are found, while `ring` builds
-its pregenerated assembly (`chacha-armv8-linux64.S` and friends). For a `.S`
-input the clang driver writes a temporary preprocessed `.s` file into the
-process temp directory (`%TEMP%` on Windows). If that directory is not writable
-by the processes cargo spawns, assembly compilation fails even though the `.c`
-files in the same build script compile fine.
+Nested build processes create temporary files while compiling AWS-LC. On
+Windows, a temp directory they cannot write to makes clang fail with
+`unable to make temporary file: Permission denied`, even though the same files
+compile from an interactive shell.
 
 `android\build-rust.ps1` sets `TEMP`, `TMP` and `TMPDIR` to
 `target\android-tmp` for the duration of the cross-build and restores them
@@ -200,8 +203,8 @@ $env:TEMP = $tmp; $env:TMP = $tmp; $env:TMPDIR = $tmp
 ### Windows: `cl: Command line error D8050: cannot execute c1.dll`
 
 Some MSVC installations refuse to start the C front end (`c1.dll`) when Cargo
-spawns `cl.exe` with debug info enabled (`-Z7`), which aborts the `ring` build
-script. The very same command succeeds from an interactive shell, so the
+spawns `cl.exe` with debug info enabled (`-Z7`), which aborts native `cc` build
+scripts. The very same command succeeds from an interactive shell, so the
 failure depends on the parent process — antivirus or endpoint policy
 interference is the usual cause, and CI is unaffected.
 

@@ -89,6 +89,11 @@ fi
 
 # --- build -------------------------------------------------------------------
 
+# aws-lc-sys builds through CMake; keep its minimum macOS version in sync with
+# the bundle's LSMinimumSystemVersion instead of inheriting the SDK default.
+export MACOSX_DEPLOYMENT_TARGET="$MIN_MACOS"
+export CMAKE_OSX_DEPLOYMENT_TARGET="$MIN_MACOS"
+
 for target in "${TARGETS[@]}"; do
     echo "==> cargo build --release --target $target"
     ( cd "$ROOT" && cargo build --release --locked --target "$target" )

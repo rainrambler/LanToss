@@ -13,8 +13,10 @@ Thanks for taking the time to contribute.
 Requirements:
 
 - Rust 1.95+ (stable)
+- CMake 3.20+ and a C toolchain (required by `aws-lc-sys` for ML-KEM/ML-DSA)
 - A desktop OpenGL driver for native UI builds
 - Android SDK 36 / NDK 28 / JDK 17+ only if you work on the Android shell
+  (CMake and Ninja from the SDK are used for the Android `aws-lc-sys` build)
 
 Build and run:
 

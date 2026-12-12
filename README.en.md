@@ -20,8 +20,8 @@ product ideas of [LANDrop](https://landrop.app/) and [LocalSend](https://localse
 but uses its own transfer protocol:
 
 - Devices on the same LAN are discovered automatically over UDP multicast;
-- Self-signed certificates establish **mutual TLS (mTLS)**, with device identity pinned
-  by SHA-256 fingerprint;
+- ML-DSA-65 self-signed certificates establish **TLS 1.3 mutual authentication (mTLS)**
+  over **X25519MLKEM768**, with device identity pinned by SHA-256 fingerprint;
 - Files stream from the native desktop window, a browser, the command line, or the
   Android app straight to the peer's disk;
 - The desktop, web, and Android front-ends share one Rust transfer core.
@@ -67,7 +67,8 @@ but uses its own transfer protocol:
 | Android 8.0+ | ✅ Tested | arm64-v8a / x86_64 APK |
 | iOS 16+ | 🚧 Design ready, implementation pending | Rust static library + Swift shell + WKWebView, see [docs/IOS.md](docs/IOS.md) |
 
-Rust **1.95+**, edition 2021. The native desktop window needs a working OpenGL driver.
+Rust **1.95+**, edition 2024. The native desktop window needs a working OpenGL driver;
+the post-quantum TLS stack requires CMake 3.20+ and a C toolchain (`aws-lc-sys`).
 
 ## Quick start
 
@@ -221,8 +222,10 @@ lantoss --alias "Meeting room PC" --config-dir ./config send --to 192.168.1.23 .
 
 ## Security model
 
-- **Mutual TLS**: every instance generates its own self-signed certificate; client
-  certificates are mandatory.
+- **Post-quantum mutual TLS**: every instance generates its own ML-DSA-65 self-signed
+  certificate; client certificates are mandatory.
+- **Quantum-resistant key exchange**: TLS 1.3 only, with X25519MLKEM768
+  (ML-KEM-768 + X25519); TLS 1.2 and classical-only key exchange are disabled.
 - **Fingerprint pinning (TOFU)**: the SHA-256 fingerprint of the certificate is recorded
   on first contact; a later change is rejected.
 - **Path safety**: absolute paths, `..`, drive letters, and dangerous file names are
@@ -231,7 +234,8 @@ lantoss --alias "Meeting room PC" --config-dir ./config send --to 192.168.1.23 .
   random `X-LanToss-Token` generated at startup.
 - **No cloud**: no accounts, telemetry, or third-party servers.
 
-See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the full design.
+See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the full design and
+[docs/POST-QUANTUM.md](docs/POST-QUANTUM.md) for the post-quantum migration.
 
 ## Architecture
 
@@ -320,5 +324,6 @@ For security issues, do not open a public issue; report them privately as descri
 
 - Product ideas inspired by [LANDrop](https://landrop.app/) and [LocalSend](https://localsend.org/);
 - Desktop UI built with [egui](https://github.com/emilk/egui) / [eframe](https://github.com/emilk/egui/tree/master/crates/eframe);
-- TLS, HTTP, and the async runtime use [rustls](https://github.com/rustls/rustls),
+- TLS, HTTP, and the async runtime use [rustls](https://github.com/rustls/rustls)
+  with [aws-lc-rs](https://github.com/aws/aws-lc-rs) for ML-KEM/ML-DSA,
   [hyper](https://hyper.rs/), and [Tokio](https://tokio.rs/).

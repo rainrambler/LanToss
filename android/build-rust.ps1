@@ -34,17 +34,44 @@ $targets = @(
     @{ Abi = "x86_64"; Rust = "x86_64-linux-android"; Clang = "x86_64-linux-android26"; Env = "X86_64_LINUX_ANDROID" }
 )
 
-# ring compiles its pregenerated .S files through NDK clang, which creates a
-# temporary .s file in the process temp directory. On Windows a temp directory
-# that nested build processes cannot write to makes clang fail with
-# "unable to make temporary file: Permission denied". Point TEMP/TMP/TMPDIR at
-# a writable directory inside the project's target tree for the duration of the
-# cross-build; cc-rs snapshots the environment for the compiler it spawns.
-$rustTmp = Join-Path $root "target\android-tmp"
-New-Item -ItemType Directory -Force -Path $rustTmp | Out-Null
+# aws-lc-sys (rustls' post-quantum provider) builds TLS primitives through
+# CMake. Android cross-builds need the NDK root and a Ninja generator; the SDK
+# ships Ninja next to its CMake. Add it to PATH so both the `cmake` crate and
+# CMake itself find it.
 $oldTemp = $env:TEMP
 $oldTmp = $env:TMP
 $oldTmpDir = $env:TMPDIR
+$oldPath = $env:PATH
+$oldGenerator = $env:CMAKE_GENERATOR
+$oldNdkRoot = $env:ANDROID_NDK_ROOT
+$oldNdk = $env:ANDROID_NDK
+
+$env:ANDROID_NDK_ROOT = $ndk.FullName
+$env:ANDROID_NDK = $ndk.FullName
+$sdkCmake = Get-ChildItem (Join-Path $sdk "cmake") -Directory -ErrorAction SilentlyContinue |
+    Sort-Object Name -Descending |
+    Select-Object -First 1
+if ($sdkCmake) {
+    $sdkCmakeBin = Join-Path $sdkCmake.FullName "bin"
+    if (Test-Path (Join-Path $sdkCmakeBin "ninja.exe")) {
+        $env:PATH = "$sdkCmakeBin;$env:PATH"
+        $env:CMAKE_GENERATOR = "Ninja"
+    }
+}
+if (-not $env:CMAKE_GENERATOR -and (Get-Command ninja -ErrorAction SilentlyContinue)) {
+    $env:CMAKE_GENERATOR = "Ninja"
+}
+if (-not $env:CMAKE_GENERATOR) {
+    throw "Ninja not found. Install Ninja or the Android SDK's CMake package."
+}
+
+# Nested build processes also create temporary files. On Windows a temp
+# directory they cannot write to makes clang fail with
+# "unable to make temporary file: Permission denied". Point TEMP/TMP/TMPDIR at
+# a writable directory inside the project's target tree for the duration of the
+# cross-build.
+$rustTmp = Join-Path $root "target\android-tmp"
+New-Item -ItemType Directory -Force -Path $rustTmp | Out-Null
 $env:TEMP = $rustTmp
 $env:TMP = $rustTmp
 $env:TMPDIR = $rustTmp
@@ -81,6 +108,10 @@ try {
     $env:TEMP = $oldTemp
     $env:TMP = $oldTmp
     $env:TMPDIR = $oldTmpDir
+    $env:PATH = $oldPath
+    $env:CMAKE_GENERATOR = $oldGenerator
+    $env:ANDROID_NDK_ROOT = $oldNdkRoot
+    $env:ANDROID_NDK = $oldNdk
 }
 
 Write-Host "Rust Android libraries are ready."
