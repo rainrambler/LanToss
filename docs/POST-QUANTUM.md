@@ -62,6 +62,19 @@ even though the underlying library knows how to parse those keys.
   intended "no compatibility" behaviour.
 - The private key is still written with `0600` permissions on Unix.
 
+## UI disclosure
+
+The algorithm choice is visible without opening a log file:
+
+- the web hero summarises the transport as "后量子 / Post-quantum" and
+  "TLS 1.3 encrypted";
+- the native top bar and the web device pill link the identity to its
+  post-quantum fingerprint;
+- the settings identity panel shows "后量子加密已启用" /
+  "Post-quantum encryption enabled" together with
+  `TLS 1.3 · X25519MLKEM768 · ML-DSA-65`;
+- the native settings dialog shows the same line under the local identity.
+
 ## Build and packaging changes
 
 The `ring` backend is replaced by `aws-lc-rs`; `ring` has no post-quantum

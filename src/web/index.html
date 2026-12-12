@@ -53,7 +53,9 @@
           <h1 data-i18n-html="hero.title">不走云端的<br><em>局域网快传</em></h1>
           <p data-i18n="hero.desc">同一 Wi-Fi 下自动发现设备，点对点加密直达。文件不经过任何服务器，速度只取决于你的局域网。</p>
           <div class="hero-stats">
-            <div><strong data-i18n="hero.stat1Title">端到端</strong><span data-i18n="hero.stat1Desc">TLS 1.3 加密</span></div>
+            <div data-i18n-title="hero.stat1TitleAttr" title="后量子密码：X25519MLKEM768 密钥交换 + ML-DSA-65 身份签名">
+              <strong data-i18n="hero.stat1Title">后量子</strong><span data-i18n="hero.stat1Desc">TLS 1.3 加密</span>
+            </div>
             <div><strong data-i18n="hero.stat2Title">零配置</strong><span data-i18n="hero.stat2Desc">组播自动发现</span></div>
             <div><strong data-i18n="hero.stat3Title">无限制</strong><span data-i18n="hero.stat3Desc">大小与数量</span></div>
           </div>
@@ -259,6 +261,13 @@
         <button class="primary-button full" type="submit" data-i18n="settings.save">保存设置</button>
       </form>
       <div class="identity-panel">
+        <div class="pq-note">
+          <span class="pq-badge" data-i18n="settings.pqBadge">后量子</span>
+          <div>
+            <strong data-i18n="settings.pqTitle">传输已启用后量子加密</strong>
+            <span data-i18n="settings.pqDesc">TLS 1.3 · X25519MLKEM768 · ML-DSA-65</span>
+          </div>
+        </div>
         <div class="identity-row">
           <span data-i18n="settings.address">本机地址</span>
           <code id="settingsAddress">—</code>

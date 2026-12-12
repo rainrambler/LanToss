@@ -25,6 +25,9 @@ All notable changes are documented here. This project follows
   AEAD suites, so TLS 1.2, ECDSA/RSA/Ed25519 and classical key exchange cannot
   be negotiated. Existing ECDSA identities are regenerated; old certificates and
   pinned fingerprints are intentionally not migrated.
+- The web and native UIs now surface the post-quantum transport: the web hero
+  shows "后量子 / Post-quantum", and the settings identity panel in both UIs
+  lists `TLS 1.3 · X25519MLKEM768 · ML-DSA-65`.
 - Windows executables embed `assets/lantoss.ico`, so Explorer, the taskbar and
   the native window all show the LanToss icon instead of the generic Rust icon.
 - macOS: `scripts/build-macos.sh` packages the release build into a signed
