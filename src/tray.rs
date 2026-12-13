@@ -33,7 +33,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_DESTROY, WM_LBUTTONDBLCLK, WM_NULL, WM_RBUTTONUP, WM_USER, WNDCLASSW,
 };
 
-use crate::i18n::{Lang, pick};
+use crate::i18n::{Lang, Tr, tr};
 
 const WM_TRAY: u32 = WM_USER + 1;
 const ID_SHOW: usize = 1;
@@ -69,8 +69,8 @@ impl TrayIcon {
         if main_hwnd == 0 {
             return None;
         }
-        let show_text = wide(pick(lang, "显示窗口", "Show Window"));
-        let exit_text = wide(pick(lang, "退出 LanToss", "Exit LanToss"));
+        let show_text = wide(tr(lang, Tr::NativeTrayShow));
+        let exit_text = wide(tr(lang, Tr::NativeTrayExit));
         let (ready_tx, ready_rx) = mpsc::sync_channel(1);
         let thread = thread::spawn(move || {
             STATE.with(|slot| {

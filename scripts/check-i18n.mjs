@@ -104,9 +104,12 @@ for (const literal of bareWebLiterals) {
   }
 }
 
-// Native-side keys referenced via Tr:: variants (native.rs / main.rs).
-const nativeRs = fs.readFileSync(path.join(ROOT, "src/native.rs"), "utf8") +
-  fs.readFileSync(path.join(ROOT, "src/main.rs"), "utf8");
+// Native-side keys referenced via Tr:: variants (every src module except the
+// runtime itself, so tray/android call sites count too).
+const nativeRs = fs.readdirSync(path.join(ROOT, "src"))
+  .filter((file) => file.endsWith(".rs") && file !== "i18n.rs")
+  .map((file) => fs.readFileSync(path.join(ROOT, "src", file), "utf8"))
+  .join("\n");
 const nativeVariants = new Set();
 for (const m of nativeRs.matchAll(/\bTr::([A-Z][A-Za-z0-9]*)/g)) {
   nativeVariants.add(m[1]);
@@ -125,7 +128,7 @@ const referencedNativeKeys = new Set();
 for (const variant of nativeVariants) {
   const key = Object.keys(keyToVariant).find((k) => keyToVariant[k] === variant);
   if (key) referencedNativeKeys.add(key);
-  else errors.push(`native.rs/main.rs: Tr::${variant} has no catalog key`);
+  else errors.push(`src: Tr::${variant} has no catalog key`);
 }
 
 // --- 1) every referenced key resolves ----------------------------------------

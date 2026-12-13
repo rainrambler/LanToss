@@ -345,5 +345,7 @@
   "native.formatDuration.mP2S": "{p1}m {p2}s",
   "native.formatDuration.hP2M": "{p1}h {p2}m",
   "native.run.uiFailedTo": "Native UI failed to start: {err}",
-  "native.run.thisUrlManually": "Open this URL manually: {ui_url}"
+  "native.run.thisUrlManually": "Open this URL manually: {ui_url}",
+  "native.tray.show": "Show Window",
+  "native.tray.exit": "Exit LanToss"
 }

@@ -336,5 +336,7 @@
   "native.formatDuration.mP2S": "{p1} 分 {p2} 秒",
   "native.formatDuration.hP2M": "{p1} 小时 {p2} 分",
   "native.run.uiFailedTo": "原生界面启动失败：{err}",
-  "native.run.thisUrlManually": "请手动打开：{ui_url}"
+  "native.run.thisUrlManually": "请手动打开：{ui_url}",
+  "native.tray.show": "显示窗口",
+  "native.tray.exit": "退出 LanToss"
 }
