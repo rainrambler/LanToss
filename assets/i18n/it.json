@@ -96,6 +96,7 @@
   "web.settings.title": "Impostazioni",
   "web.settings.alias": "Nome del dispositivo",
   "web.settings.downloadDir": "Salva i file ricevuti in",
+  "web.settings.language": "Lingua",
   "web.settings.autoAccept": "Accetta automaticamente i dispositivi attendibili",
   "web.settings.autoAcceptHint": "Si applica solo alle impronte dei certificati fissate",
   "web.settings.openFolder": "Apri la cartella al completamento del trasferimento",

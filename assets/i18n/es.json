@@ -96,6 +96,7 @@
   "web.settings.title": "Ajustes",
   "web.settings.alias": "Nombre del dispositivo",
   "web.settings.downloadDir": "Guardar archivos recibidos en",
+  "web.settings.language": "Idioma",
   "web.settings.autoAccept": "Aceptar automáticamente dispositivos de confianza",
   "web.settings.autoAcceptHint": "Solo se aplica a huellas digitales fijadas",
   "web.settings.openFolder": "Abrir la carpeta al completar una transferencia",

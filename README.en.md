@@ -159,9 +159,10 @@ UI text comes from `assets/i18n/*.json` (design in `docs/I18N.md`). English is
 the default; Deutsch / English / Español / Français / Italiano / 中文 are
 supported:
 
-- **Web / Android**: use the language picker in the top-right corner. The choice is
+- **Web**: open **Settings → Language** and pick a language; the choice is
   remembered in the browser. All six languages are fully translated for the web UI
   (native-window strings stay zh/en and fall back to English);
+- **Android**: use the language picker in the top-right corner;
 - **Native desktop**: open **Settings → Language** and pick Deutsch / English /
   Español / Français / Italiano / 中文. The choice is saved to the configuration
   file; Chinese and English are fully translated for now.

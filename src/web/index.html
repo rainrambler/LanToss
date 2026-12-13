@@ -37,7 +37,6 @@
           </span>
           <span class="fingerprint-chip" id="fingerprintShort">··</span>
         </button>
-        <select class="icon-button lang-button" id="langSelect" aria-label="Switch language" data-i18n-aria="web.lang.switch" title="Switch language" data-i18n-title="web.lang.switch"></select>
         <button class="icon-button" id="settingsBtn" type="button" title="Settings" aria-label="Settings" data-i18n-title="web.settings.title" data-i18n-aria="web.settings.title">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.98 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.62 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.87L4.2 7l2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.57 1.7 1.7 0 0 0 10.03 3H14v.08A1.7 1.7 0 0 0 15.06 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06L19.82 7l-.06.06A1.7 1.7 0 0 0 19.43 9 1.7 1.7 0 0 0 21 10.03V14h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>
         </button>
@@ -244,6 +243,10 @@
         <label class="field">
           <span data-i18n="web.settings.downloadDir">Save received files to</span>
           <input id="downloadDirInput" type="text" autocomplete="off">
+        </label>
+        <label class="field">
+          <span data-i18n="web.settings.language">Language</span>
+          <select id="langSelect" aria-label="Switch language" data-i18n-aria="web.lang.switch" title="Switch language" data-i18n-title="web.lang.switch"></select>
         </label>
         <label class="switch-row">
           <span><strong data-i18n="web.settings.autoAccept">Auto-accept trusted devices</strong><span class="hint-dot" tabindex="0" role="img" data-i18n-tooltip="web.settings.autoAcceptHint" data-i18n-aria="web.settings.autoAcceptHint">?</span></span>

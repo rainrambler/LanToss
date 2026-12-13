@@ -96,6 +96,7 @@
   "web.settings.title": "Paramètres",
   "web.settings.alias": "Nom de l'appareil",
   "web.settings.downloadDir": "Enregistrer les fichiers reçus dans",
+  "web.settings.language": "Langue",
   "web.settings.autoAccept": "Accepter automatiquement les appareils approuvés",
   "web.settings.autoAcceptHint": "Ne s'applique qu'aux empreintes de certificat épinglées",
   "web.settings.openFolder": "Ouvrir le dossier à la fin d'un transfert",

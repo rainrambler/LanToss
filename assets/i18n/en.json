@@ -126,6 +126,7 @@
   "web.settings.title": "Settings",
   "web.settings.alias": "Device name",
   "web.settings.downloadDir": "Save received files to",
+  "web.settings.language": "Language",
   "web.settings.autoAccept": "Auto-accept trusted devices",
   "web.settings.autoAcceptHint": "Only applies to pinned certificate fingerprints",
   "web.settings.openFolder": "Open the folder when a transfer completes",

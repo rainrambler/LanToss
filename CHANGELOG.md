@@ -5,6 +5,13 @@ All notable changes are documented here. This project follows
 
 ## [Unreleased]
 
+### Changed
+
+- Web UI: the language picker moved from the top bar into **Settings →
+  Language**, so the main interface never mixes in text from another
+  language (an English browser previously still showed the `中文` button).
+  The choice stays saved per browser.
+
 ### Added
 
 - `scripts/build-windows.ps1` builds the Windows release executable into

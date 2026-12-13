@@ -225,8 +225,6 @@ function applyLanguage() {
   });
   const langSelect = $("langSelect");
   langSelect.value = lang;
-  langSelect.title = t("web.lang.switch");
-  langSelect.setAttribute("aria-label", t("web.lang.switch"));
   $("sendTitle").textContent = sendMode === "text" ? t("web.send.textTitle") : t("web.send.filesTitle");
   if (state) {
     render();

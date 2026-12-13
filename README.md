@@ -140,7 +140,8 @@ cargo build --release --no-default-features
 
 界面文案来自 `assets/i18n/*.json`（设计见 `docs/I18N.md`），默认语言为英文，支持 Deutsch / English / Español / Français / Italiano / 中文：
 
-- **Web / Android**：右上角语言选择器切换，选择保存在浏览器中；Web 界面六种语言均已完整翻译（原生界面文案仍为中文与英文，缺失时回退英文）；
+- **Web**：打开「设置 → 界面语言」选择语言，选择保存在浏览器中；Web 界面六种语言均已完整翻译（原生界面文案仍为中文与英文，缺失时回退英文）；
+- **Android**：右上角语言选择器切换；
 - **桌面原生窗口**：打开「设置 → 语言」，在 Deutsch / English / Español / Français / Italiano / 中文 中选择，写入配置文件；原生界面目前提供中文与英文两种完整文案。
 
 新安装的设备默认使用英文；已选择中文的旧配置不受影响。

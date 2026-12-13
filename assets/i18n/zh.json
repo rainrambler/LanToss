@@ -118,6 +118,7 @@
   "web.settings.title": "设置",
   "web.settings.alias": "本机名称",
   "web.settings.downloadDir": "接收文件保存到",
+  "web.settings.language": "界面语言",
   "web.settings.autoAccept": "自动接收受信任设备",
   "web.settings.autoAcceptHint": "仅对已信任的证书指纹生效",
   "web.settings.openFolder": "接收完成后打开文件夹",

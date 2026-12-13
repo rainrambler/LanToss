@@ -289,19 +289,13 @@ body::before {
 }
 
 .icon-button:hover { color: var(--text); border-color: var(--line-strong); transform: translateY(-1px); }
-.lang-button {
+.field select {
   appearance: none;
   -webkit-appearance: none;
-  width: auto;
-  padding: 0 12px;
-  font-family: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  color: var(--text);
+  padding-right: 34px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 8px center;
+  background-position: right 12px center;
   background-size: 12px;
 }
 .icon-button svg, .soft-button svg, .primary-button svg, .mini-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -926,7 +920,8 @@ section { scroll-margin-top: 20px; }
 .modal-actions .primary-button { min-width: 128px; }
 
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; color: var(--muted); font-size: var(--fs-sm); }
-.field input {
+.field input,
+.field select {
   width: 100%;
   padding: 10px 12px;
   border-radius: 9px;
@@ -1121,7 +1116,7 @@ section { scroll-margin-top: 20px; }
   .fingerprint-line code { text-align: left; font-size: var(--fs-xs); }
   .modal-actions { margin-top: 16px; }
   .modal-actions .ghost-button, .modal-actions .primary-button { flex: 1; min-width: 0; min-height: 48px; font-size: var(--fs-body); }
-  .field input { padding: 12px 13px; font-size: var(--fs-base); }
+  .field input, .field select { padding: 12px 13px; font-size: var(--fs-base); }
   .switch-row { padding: 14px 0; }
   .switch-row strong { font-size: var(--fs-base); }
   .switch { width: 44px; height: 26px; }
@@ -1135,9 +1130,7 @@ section { scroll-margin-top: 20px; }
 }
 
 @media (max-width: 420px) {
-  /* Keep the language and settings buttons reachable on narrow phones. */
   .brand-text { display: none; }
-  .lang-button { height: 38px; padding: 0 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

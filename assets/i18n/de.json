@@ -96,6 +96,7 @@
   "web.settings.title": "Einstellungen",
   "web.settings.alias": "Gerätename",
   "web.settings.downloadDir": "Empfangene Dateien speichern unter",
+  "web.settings.language": "Sprache",
   "web.settings.autoAccept": "Vertrauten Geräten automatisch annehmen",
   "web.settings.autoAcceptHint": "Gilt nur für gepinnte Zertifikat-Fingerprints",
   "web.settings.openFolder": "Nach Abschluss einer Übertragung den Ordner öffnen",
