@@ -13,6 +13,7 @@ let selectedFiles = [];
 let incomingModalId = null;
 let dragDepth = 0;
 let refreshTimer = null;
+let lastVisibleRefresh = 0;
 let sendMode = "files";
 let textModalTransferId = null;
 
@@ -147,6 +148,13 @@ async function init() {
   setInterval(() => {
     if (document.visibilityState === "visible") refresh().catch(() => {});
   }, 12000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    const now = Date.now();
+    if (now - lastVisibleRefresh < 3000) return;
+    lastVisibleRefresh = now;
+    refresh().catch(() => {});
+  });
 }
 
 async function refresh() {
