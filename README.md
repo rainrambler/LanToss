@@ -4,240 +4,272 @@
 
 # LanToss
 
-**局域网里的点对点文件快传。没有云端、没有账号、没有大小限制。**
+**Peer-to-peer file transfer on your LAN. No cloud, no accounts, no size limits.**
 
 [![Rust](https://img.shields.io/badge/Rust-1.95%2B-0a0a0a?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![License](https://img.shields.io/badge/License-MIT-e5484d.svg)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-2b2b2f)](#平台支持)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-2b2b2f)](#platform-support)
 [![Protocol](https://img.shields.io/badge/protocol-lantoss%2F1-55555c)](docs/PROTOCOL.md)
 
-**简体中文** · [English](README.en.md)
+**English** · [简体中文](README.zh.md)
 
 </div>
 
-LanToss 是一个用 Rust 编写的跨平台局域网文件传输工具。它参考了 [LANDrop](https://landrop.app/) 与 [LocalSend](https://localsend.org/) 的产品思路，但使用自己的传输协议：
+LanToss is a cross-platform LAN file transfer tool written in Rust. It follows the
+product ideas of [LANDrop](https://landrop.app/) and [LocalSend](https://localsend.org/)
+but uses its own transfer protocol:
 
-- 同一局域网内通过 UDP 组播自动发现设备；
-- 使用 ML-DSA-65 自签名证书建立 **TLS 1.3 双向认证（mTLS）**，密钥交换为 **X25519MLKEM768**，并用 SHA-256 指纹固定设备身份；
-- 文件从桌面原生窗口、浏览器、命令行或 Android APP 流式传输到对方磁盘；
-- 桌面端、Web 端和 Android 端共享同一套 Rust 传输内核。
+- Devices on the same LAN are discovered automatically over UDP multicast;
+- ML-DSA-65 self-signed certificates establish **TLS 1.3 mutual authentication (mTLS)**
+  over **X25519MLKEM768**, with device identity pinned by SHA-256 fingerprint;
+- Files stream from the native desktop window, a browser, the command line, or the
+  Android app straight to the peer's disk;
+- The desktop, web, and Android front-ends share one Rust transfer core.
 
-> 协议为 LanToss 自己的 `lantoss/1`，**不与 LocalSend / LANDrop 互通**。
+> The protocol is LanToss's own `lantoss/1` and is **not compatible with
+> LocalSend / LANDrop**.
 
-## 特性
+## Features
 
-| 能力 | 说明 |
+| Capability | Details |
 | --- | --- |
-| 桌面原生界面 | eframe/egui，系统文件/文件夹选择框，支持拖拽与文本发送 |
-| Android APP | 原生前台服务 + JNI 运行 Rust 内核，系统文件选择器与手机适配界面 |
-| 自动发现 | UDP 组播 `239.255.77.77:53317`，每 2 秒广播一次 |
-| 手动添加 | 自动发现被防火墙拦截时，直接输入 `IP[:端口]` |
-| 文件 / 文件夹 | 保留相对目录结构；Android 端支持多选文件 |
-| 文本消息 | 粘贴一段文字直接发过去，对方可查看全文并一键复制（同时存成 `.txt`） |
-| 流式传输 | 边读边发，边收边写 `.lantoss-part`，完成后原子重命名 |
-| 接收确认 | 对方确认后开始传输；可信任设备并自动接收 |
-| 实时进度 | 原生界面共享状态，Web 端通过 SSE 推送，显示速度与剩余时间 |
-| 身份指纹 | 首次连接固定证书指纹，指纹变化直接拒绝 |
-| 无云端 | 文件只在两台设备之间传输 |
-| CLI 发送 | `lantoss send` 可以从终端发送文件或目录 |
-| 本地历史 | 最近 100 条完成/失败记录，仅保存在本机 |
+| Native desktop UI | eframe/egui, system file/folder pickers, drag and drop, text messages |
+| Android app | Native foreground service + JNI running the Rust core, system file picker, phone-friendly UI |
+| Automatic discovery | UDP multicast `239.255.77.77:53317`, broadcast every 2 seconds |
+| Manual pairing | Enter `IP[:port]` directly when discovery is blocked by a firewall |
+| Files / folders | Relative directory structure is preserved; multi-select on Android |
+| Text messages | Paste text and send it; the receiver can read the full text and copy it in one tap (also saved as `.txt`) |
+| Streaming | Read and send as you go; receive into `.lantoss-part` and rename atomically when complete |
+| Receive confirmation | Transfer starts only after the receiver accepts; trusted devices can be auto-accepted |
+| Live progress | Shared by the native UI and pushed to the web UI via SSE, with speed and ETA |
+| Identity fingerprint | Certificate fingerprint is pinned on first contact and rejected if it changes |
+| No cloud | Files only travel between the two devices |
+| CLI sending | `lantoss send` sends files or directories from a terminal |
+| Local history | The last 100 completed/failed transfers, stored only on this device |
 
-## 截图
+## Screenshots
 
-| 桌面端 | Android |
+Captured from the web UI, which shares its design with the native desktop and Android apps:
+
+| Web UI | Incoming transfer |
 | --- | --- |
-| ![桌面端](docs/native-ui.png) | ![Android](docs/android-ui.png) |
+| ![Web UI](website/assets/web-ui.png) | ![Incoming transfer](website/assets/incoming.png) |
 
 <p align="center">
-  <img src="docs/native-incoming.png" width="720" alt="接收确认" />
+  <img src="website/assets/transfers.png" width="720" alt="Live transfer progress" />
 </p>
 
-## 平台支持
+## Platform support
 
-| 平台 | 状态 | 说明 |
+| Platform | Status | Notes |
 | --- | --- | --- |
-| Windows 10/11 | ✅ 已实测 | 原生 egui + Web + CLI |
-| macOS | ✅ 已实测 | 原生 egui + Web + CLI |
-| Linux | ⚠️ 代码路径相同，未在 CI 验证 | 需要 OpenGL / GTK 等桌面依赖 |
-| Android 8.0+ | ✅ 已实测 | arm64-v8a / x86_64 APK |
-| iOS 16+ | 🚧 方案已就绪，待实现 | Rust 静态库 + Swift 壳 + WKWebView，见 [docs/IOS.md](docs/IOS.md) |
+| Windows 10/11 | ✅ Tested | Native egui + web UI + CLI |
+| macOS | ✅ Tested | Native egui + web UI + CLI |
+| Linux | ⚠️ Same code path, not verified in CI | Needs desktop dependencies such as OpenGL / GTK |
+| Android 8.0+ | ✅ Tested | arm64-v8a / x86_64 APK |
+| iOS 16+ | 🚧 Design ready, implementation pending | Rust static library + Swift shell + WKWebView, see [docs/IOS.md](docs/IOS.md) |
 
-Rust **1.95+**，edition 2024。桌面原生界面需要可用的 OpenGL 驱动；后量子 TLS 依赖 CMake 3.20+ 与 C 工具链（`aws-lc-sys`）。
+Rust **1.95+**, edition 2024. The native desktop window needs a working OpenGL driver;
+the post-quantum TLS stack requires CMake 3.20+ and a C toolchain (`aws-lc-sys`).
 
-## 快速开始
+## Quick start
 
-### 从源码运行桌面端
+### Run the desktop app from source
 
 ```bash
-git clone <your-fork-or-repo-url> LanToss
+git clone https://github.com/rainrambler/LanToss.git
 cd LanToss
 cargo build --release
 ./target/release/lantoss
 ```
 
-Windows：
+Windows:
 
 ```powershell
 cargo build --release
 .\target\release\lantoss.exe
 ```
 
-Windows 发布版以 GUI 子系统构建：双击 `lantoss.exe` 只会打开原生窗口，不会附带命令行窗口；`assets/lantoss.ico` 会嵌入 exe，作为资源管理器、任务栏和窗口图标。从终端启动时程序会自动附加到该终端，启动信息、日志与 CLI 输出照常可见（`cargo build` 的调试版保留控制台，便于开发调试）。
+Release builds on Windows use the GUI subsystem: double-clicking `lantoss.exe` opens
+only the native window without a console, and `assets/lantoss.ico` is embedded as the
+Explorer, taskbar, and window icon. When launched from a terminal the program attaches
+to that terminal, so startup messages, logs, and CLI output remain visible. Debug builds
+keep the console for development.
 
-打包发布产物（输出 `dist/LanToss-windows-x64.exe`，`-Zip` 额外生成 zip 并打印校验和）：
+Package the release artifact (writes `dist/LanToss-windows-x64.exe`; `-Zip` also builds
+a zip and prints the checksums):
 
 ```powershell
 .\scripts\build-windows.ps1
 .\scripts\build-windows.ps1 -Zip
 ```
 
-推送 `v*` 标签会触发 `.github/workflows/release.yml`，自动构建 Windows / Android / macOS 三端产物并创建 GitHub Release。
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the Windows,
+Android, and macOS artifacts and creates a GitHub release.
 
-macOS 可以打包成标准的 `.app`（需要 Xcode Command Line Tools，`xcode-select --install`）：
+On macOS you can package a standard `.app` (Xcode Command Line Tools required,
+`xcode-select --install`):
 
 ```bash
-./scripts/build-macos.sh             # 当前架构
-./scripts/build-macos.sh --universal # Apple Silicon + Intel 通用包
+./scripts/build-macos.sh             # current architecture
+./scripts/build-macos.sh --universal # Apple Silicon + Intel
 open dist/LanToss.app
 ```
 
-脚本编译 release 版，生成带 `Info.plist`、`assets/lantoss.icns` 图标和 ad-hoc 签名的
-`dist/LanToss.app`；`--no-sign` 跳过签名，`--sign "Developer ID Application: ..."`
-改用开发者证书。首次启动时 macOS 会询问「本地网络」权限，允许后才能在局域网内自动发现设备。
+The script builds the release binary and produces `dist/LanToss.app` with an
+`Info.plist`, the `assets/lantoss.icns` icon, and an ad-hoc signature. Pass
+`--no-sign` to skip signing, or `--sign "Developer ID Application: ..."` to use a
+developer certificate. macOS asks for **Local Network** access on first launch; device
+discovery only works after you allow it.
 
-默认启动原生 egui 窗口，同时启动本机 Web/API 服务：
+By default LanToss opens the native egui window and starts the local web/API service:
 
 ```text
-LanToss 已启动
+LanToss started
 ─────────────────────────────────────────
-本机      My-Laptop  (192.168.1.23)
-界面      http://127.0.0.1:53318
-传输      https://192.168.1.23:53317
-保存到    C:\Users\me\Downloads\LanToss
-配置      C:\Users\me\AppData\Roaming\LanToss
-指纹      A1B2:C3D4:...:9F00
+Device      My-Laptop  (192.168.1.23)
+UI          http://127.0.0.1:53318
+Transfer    https://192.168.1.23:53317
+Save to     C:\Users\me\Downloads\LanToss
+Config      C:\Users\me\AppData\Roaming\LanToss
+Fingerprint A1B2:C3D4:...:9F00
 ─────────────────────────────────────────
+Close the window or press Ctrl+C to quit
 ```
 
-在另一台设备上启动 LanToss，选择接收方、选择文件并发送；对方确认后开始传输。
+Start LanToss on the other device, pick the receiver, choose files, and send; the
+transfer begins once the receiver confirms.
 
-### 常用启动方式
+### Launch options
 
 ```bash
-lantoss                 # 原生窗口（默认）
-lantoss --web           # 浏览器界面并自动打开
-lantoss --web --no-open # 只启动服务，不打开浏览器
-lantoss --native        # 显式要求原生窗口
+lantoss                 # native window (default)
+lantoss --web           # browser UI, opened automatically
+lantoss --web --no-open # start the service without opening a browser
+lantoss --native        # explicitly request the native window
 ```
 
-构建不含 egui 的轻量版本：
+Build a lightweight version without egui:
 
 ```bash
 cargo build --release --no-default-features
 ```
 
-### 界面语言
+### Interface language
 
-界面文案来自 `assets/i18n/*.json`（设计见 `docs/I18N.md`），默认语言为英文，支持 Deutsch / English / Español / Français / Italiano / 中文：
+UI text comes from `assets/i18n/*.json` (design in `docs/I18N.md`). English is
+the default; Deutsch / English / Español / Français / Italiano / 中文 are
+supported:
 
-- **Web**：打开「设置 → 界面语言」选择语言，选择保存在浏览器中；Web 界面六种语言均已完整翻译（原生界面文案仍为中文与英文，缺失时回退英文）；
-- **Android**：右上角语言选择器切换；
-- **桌面原生窗口**：打开「设置 → 语言」，在 Deutsch / English / Español / Français / Italiano / 中文 中选择，写入配置文件；原生界面目前提供中文与英文两种完整文案。
+- **Web**: open **Settings → Language** and pick a language; the choice is
+  remembered in the browser. All six languages are fully translated for the web UI
+  (native-window strings stay zh/en and fall back to English);
+- **Android**: use the language picker in the top-right corner;
+- **Native desktop**: open **Settings → Language** and pick Deutsch / English /
+  Español / Français / Italiano / 中文. The choice is saved to the configuration
+  file; Chinese and English are fully translated for now.
 
-新安装的设备默认使用英文；已选择中文的旧配置不受影响。
+Fresh installs default to English; existing configurations keep their saved
+language.
 
 ### Android
 
-从 GitHub Releases 下载 `LanToss-android.apk`，或自行构建：
+Download `LanToss-android.apk` from GitHub Releases, or build it yourself:
 
 ```powershell
 rustup target add aarch64-linux-android x86_64-linux-android
 .\android\build.ps1
 ```
 
-安装：
+Install:
 
 ```powershell
 adb install -r .\dist\LanToss-android.apk
 ```
 
-Android 端能力：
+Android capabilities:
 
-- 与桌面/其它手机自动发现，或手动输入 IP；
-- 系统文件选择器多选文件，接收/发送都使用同一套 mTLS 协议；
-- 前台服务 + 通知，切到后台仍保持接收服务；
-- Wi-Fi 组播锁，提升 UDP 发现成功率；
-- 手机适配的响应式界面。
+- Automatic discovery of desktops/other phones, or manual IP entry;
+- Multi-select with the system file picker; sending and receiving use the same mTLS protocol;
+- Foreground service + notification, so receiving keeps working in the background;
+- Wi-Fi multicast lock to improve UDP discovery success;
+- Responsive, phone-friendly UI.
 
-接收文件保存在手机公共“下载”目录，每次传输一个子文件夹，名字是
-`<发送方>-<日期>-<时间>`：
+Received files go to the public **Downloads** directory, one subfolder per transfer named
+`<sender>-<date>-<time>`:
 
 ```text
 /storage/emulated/0/Download/iPhone-20261102-183045/
 ```
 
-Android 11 起写入公共目录需要授予“所有文件访问权限”，首次启动会提示一次；
-未授权时自动退回应用专属目录 `Android/data/com.lantoss.app/files/Download/`（卸载即删除）。
-界面右上角的文件夹按钮可以直接打开保存目录。
+Android 11+ requires the "All files access" permission to write to public directories;
+the app asks once on first launch. Without it, files fall back to the app-specific
+directory `Android/data/com.lantoss.app/files/Download/` (removed when the app is
+uninstalled). The folder button in the top-right corner opens the save directory.
 
-当前 Android 端暂不支持选择整个文件夹。
+Selecting a whole folder is not supported on Android yet.
 
-## 命令行发送
+## Sending from the command line
 
-接收端仍需运行 LanToss，并在界面上确认接收。
+The receiver still needs to be running LanToss and must confirm the transfer.
 
 ```bash
-# 发送一个目录
+# Send a directory
 lantoss send --to 192.168.1.23 ./photos
 
-# 指定非默认端口和附言
-lantoss send --to 192.168.1.23:54317 --message "项目资料" ./docs ./README.md
+# Custom port and message
+lantoss send --to 192.168.1.23:54317 --message "Project files" ./docs ./README.md
 
-# 等待确认最多 120 秒（默认 600 秒）
+# Wait up to 120 seconds for confirmation (default: 600)
 lantoss send --to 192.168.1.23 --wait 120 ./big.iso
 ```
 
-全局参数放在 `send` 之前：
+Global options go before `send`:
 
 ```bash
-lantoss --alias "会议室电脑" --config-dir ./config send --to 192.168.1.23 ./slides
+lantoss --alias "Meeting room PC" --config-dir ./config send --to 192.168.1.23 ./slides
 ```
 
-## 安全模型
+## Security model
 
-- **后量子双向 TLS**：每个实例生成自己的 ML-DSA-65 自签名证书，客户端证书是强制要求；
-- **抗量子密钥交换**：仅使用 TLS 1.3 与 X25519MLKEM768（ML-KEM-768 + X25519），不启用 TLS 1.2 或纯椭圆曲线/RSA 密钥交换；
-- **指纹固定（TOFU）**：首次连接记录证书 SHA-256 指纹，后续指纹变化直接拒绝；
-- **路径安全**：拒绝绝对路径、`..`、盘符和危险文件名，只允许写入本次会话目录；
-- **本地界面保护**：UI 只监听 `127.0.0.1`，`/api/*` 需要启动时随机生成的 `X-LanToss-Token`；
-- **不经过云端**：没有账号、遥测或第三方服务器。
+- **Post-quantum mutual TLS**: every instance generates its own ML-DSA-65 self-signed
+  certificate; client certificates are mandatory.
+- **Quantum-resistant key exchange**: TLS 1.3 only, with X25519MLKEM768
+  (ML-KEM-768 + X25519); TLS 1.2 and classical-only key exchange are disabled.
+- **Fingerprint pinning (TOFU)**: the SHA-256 fingerprint of the certificate is recorded
+  on first contact; a later change is rejected.
+- **Path safety**: absolute paths, `..`, drive letters, and dangerous file names are
+  rejected; writes stay inside the per-session directory.
+- **Local UI protection**: the UI listens on `127.0.0.1` only, and `/api/*` requires the
+  random `X-LanToss-Token` generated at startup.
+- **No cloud**: no accounts, telemetry, or third-party servers.
 
-更完整的设计见 [docs/PROTOCOL.md](docs/PROTOCOL.md)，后量子迁移细节见
-[docs/POST-QUANTUM.md](docs/POST-QUANTUM.md)。
+See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the full design and
+[docs/POST-QUANTUM.md](docs/POST-QUANTUM.md) for the post-quantum migration.
 
-## 架构
+## Architecture
 
 ```text
-┌──────────────────────────── 发送端 ────────────────────────────┐
-│  eframe/egui 原生窗口 ─┐                                       │
-│  Browser（可选，:53318）├──► AppState ── 流式读取文件 ──► TLS   │
-│  CLI / Android JNI ────┘                                       │
+┌──────────────────────────── Sender ────────────────────────────┐
+│  eframe/egui native window ─┐                                  │
+│  Browser (optional, :53318) ├──► AppState ── stream files ──► TLS│
+│  CLI / Android JNI ─────────┘                                  │
 └───────────────────────────────┬────────────────────────────────┘
                                 │ HTTPS + mTLS
 ┌───────────────────────────────▼────────────────────────────────┐
-│  接收端 Rust 服务 ── 校验 token ── 边收边写 .lantoss-part       │
-│                              └── SHA-256 ── 原子重命名          │
+│  Receiver (Rust) ── verify token ── write .lantoss-part        │
+│                                 └── SHA-256 ── atomic rename   │
 └────────────────────────────────────────────────────────────────┘
 ```
 
-- 设备发现：UDP 组播，端口 `53317`；
-- 传输 API：TCP + TLS，端口 `53317`；
-- 本地 UI：HTTP，仅绑定 `127.0.0.1:53318`；
-- Android：Kotlin 前台服务 + WebView 界面 + JNI 调用 Rust 内核。
+- Discovery: UDP multicast on port `53317`;
+- Transfer API: TCP + TLS on port `53317`;
+- Local UI: HTTP bound to `127.0.0.1:53318` only;
+- Android: Kotlin foreground service + WebView UI + JNI into the Rust core.
 
-详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 
-## 开发
+## Development
 
 ```bash
 cargo fmt --check
@@ -245,50 +277,55 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-桌面双实例端到端测试：
+Two-instance desktop end-to-end test:
 
 ```powershell
 .\scripts\e2e.ps1
 ```
 
-Android 构建依赖 Android SDK 36、NDK 28、JDK 17+ 和 Rust Android targets。详见 [android/build-rust.ps1](android/build-rust.ps1) 与 [android/build.ps1](android/build.ps1)。
+Android builds require Android SDK 36, NDK 28, JDK 17+, and the Rust Android targets.
+See [android/build-rust.ps1](android/build-rust.ps1) and
+[android/build.ps1](android/build.ps1).
 
-### 目录结构
+### Project layout
 
 ```text
 src/
-  main.rs          CLI、启动流程、平台分发
-  native.rs        eframe/egui 桌面界面
-  android_jni.rs   Android JNI 入口
-  http.rs          面向设备与本地 UI 的 HTTP 服务
-  client.rs        mTLS HTTP 客户端
-  state.rs         设备、任务、历史、信任状态
-  discovery.rs     UDP 组播发现
-  tls.rs           自签名证书与证书固定
-  config.rs        配置、身份、路径回退
-  scan.rs          文件/目录扫描
-  i18n.rs          多语言目录运行时（assets/i18n/*.json，build.rs 生成）
-  web/             无框架内嵌 Web UI
-android/           Gradle 工程与 Kotlin/Java 外壳
-docs/              截图与设计文档
-scripts/           E2E、防火墙辅助脚本
-tests/             集成测试
+  main.rs          CLI, startup, platform dispatch
+  native.rs        eframe/egui desktop UI
+  android_jni.rs   Android JNI entry points
+  http.rs          HTTP service for peers and the local UI
+  client.rs        mTLS HTTP client
+  state.rs         devices, transfers, history, trust
+  discovery.rs     UDP multicast discovery
+  tls.rs           self-signed certificates and pinning
+  config.rs        settings, identity, path fallback
+  scan.rs          file/directory scanning
+  i18n.rs          string-catalog runtime (assets/i18n/*.json, generated by build.rs)
+  web/             framework-free embedded web UI
+android/           Gradle project and Kotlin/Java shell
+docs/              screenshots and design documents
+scripts/           E2E and firewall helper scripts
+tests/             integration tests
+website/           English official website (static, deployable via GitHub Pages)
 ```
 
-## 故障排查
+## Troubleshooting
 
-- 无法发现 / 手动连接返回 `os error 10013`
-- 速度慢（200 KB/s ~ 1 MB/s）
-- LocalSend 端口冲突
-- Android 文件保存在哪里
+- Discovery fails / manual connection returns `os error 10013`
+- Slow transfers (200 KB/s ~ 1 MB/s)
+- LocalSend port conflict
+- Where Android files are saved
 
-以上问题及处理方法见 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。
+See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for causes and fixes.
 
 ## Contributing
 
-欢迎提交 Issue 和 Pull Request。开始之前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) first.
 
-安全问题请不要公开提交 Issue，按 [SECURITY.md](SECURITY.md) 的方式私下报告。
+For security issues, do not open a public issue; report them privately as described in
+[SECURITY.md](SECURITY.md).
 
 ## License
 
@@ -296,6 +333,8 @@ tests/             集成测试
 
 ## Acknowledgements
 
-- 产品思路参考 [LANDrop](https://landrop.app/) 与 [LocalSend](https://localsend.org/)；
-- 桌面界面基于 [egui](https://github.com/emilk/egui) / [eframe](https://github.com/emilk/egui/tree/master/crates/eframe)；
-- TLS、HTTP 与异步运行时分别使用 [rustls](https://github.com/rustls/rustls)（[aws-lc-rs](https://github.com/aws/aws-lc-rs) 提供 ML-KEM/ML-DSA）、[hyper](https://hyper.rs/) 和 [Tokio](https://tokio.rs/)。
+- Product ideas inspired by [LANDrop](https://landrop.app/) and [LocalSend](https://localsend.org/);
+- Desktop UI built with [egui](https://github.com/emilk/egui) / [eframe](https://github.com/emilk/egui/tree/master/crates/eframe);
+- TLS, HTTP, and the async runtime use [rustls](https://github.com/rustls/rustls)
+  with [aws-lc-rs](https://github.com/aws/aws-lc-rs) for ML-KEM/ML-DSA,
+  [hyper](https://hyper.rs/), and [Tokio](https://tokio.rs/).
