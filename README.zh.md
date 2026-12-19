@@ -10,15 +10,16 @@
 [![License](https://img.shields.io/badge/License-MIT-e5484d.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-2b2b2f)](#平台支持)
 [![Protocol](https://img.shields.io/badge/protocol-lantoss%2F1-55555c)](docs/PROTOCOL.md)
+[![Post-quantum](https://img.shields.io/badge/post--quantum-ML--KEM--768%20%2B%20ML--DSA--65-e5484d)](docs/POST-QUANTUM.md)
 
 [English](README.md) · **简体中文**
 
 </div>
 
-LanToss 是一个用 Rust 编写的跨平台局域网文件传输工具。它参考了 [LANDrop](https://landrop.app/) 与 [LocalSend](https://localsend.org/) 的产品思路，但使用自己的传输协议：
+LanToss 是一个用 Rust 编写的跨平台局域网文件传输工具，**默认启用后量子密码学**。它参考了 [LANDrop](https://landrop.app/) 与 [LocalSend](https://localsend.org/) 的产品思路，但使用自己的传输协议：
 
 - 同一局域网内通过 UDP 组播自动发现设备；
-- 使用 ML-DSA-65 自签名证书建立 **TLS 1.3 双向认证（mTLS）**，密钥交换为 **X25519MLKEM768**，并用 SHA-256 指纹固定设备身份；
+- 每次传输都由**后量子 TLS 1.3** 保护：**X25519MLKEM768** 混合密钥交换（ML-KEM-768 + X25519）与 **ML-DSA-65** 自签名设备证书，强制双向认证（mTLS），并以 SHA-256 指纹固定身份，**没有经典算法回退**；
 - 文件从桌面原生窗口、浏览器、命令行或 Android APP 流式传输到对方磁盘；
 - 桌面端、Web 端和 Android 端共享同一套 Rust 传输内核。
 
@@ -28,6 +29,7 @@ LanToss 是一个用 Rust 编写的跨平台局域网文件传输工具。它参
 
 | 能力 | 说明 |
 | --- | --- |
+| 后量子安全 | 仅 TLS 1.3 + X25519MLKEM768 密钥交换 + ML-DSA-65 双向认证 + 256 位记录加密，无经典算法回退 |
 | 桌面原生界面 | eframe/egui，系统文件/文件夹选择框，支持拖拽与文本发送 |
 | Android APP | 原生前台服务 + JNI 运行 Rust 内核，系统文件选择器与手机适配界面 |
 | 自动发现 | UDP 组播 `239.255.77.77:53317`，每 2 秒广播一次 |
@@ -203,6 +205,24 @@ lantoss send --to 192.168.1.23 --wait 120 ./big.iso
 lantoss --alias "会议室电脑" --config-dir ./config send --to 192.168.1.23 ./slides
 ```
 
+## 后量子密码学
+
+LanToss 不等「Q 日」到来。每条对等连接都**默认使用后量子密码学**——无需开启任何开关，也没有经典算法可以降级：
+
+| 层次 | 算法 | 标准 / 说明 |
+| --- | --- | --- |
+| 传输协议 | 仅 TLS 1.3 | RFC 8446；编译期移除 TLS 1.2 并在配置时直接拒绝 |
+| 密钥交换 | X25519MLKEM768 | FIPS 203 ML-KEM-768 与 X25519 混合，且仅提供这一个分组 |
+| 设备身份 | ML-DSA-65 | FIPS 204；每台设备自签名证书，双向强制 mTLS |
+| 记录加密 | AES-256-GCM、ChaCha20-Poly1305 | 仅 256 位密钥，不提供 AES-128 |
+| 身份固定 | SHA-256 指纹（TOFU） | 首次连接即固定；指纹一旦变化直接拒绝 |
+
+混合密钥交换是刻意设计：即使 ML-KEM-768 被攻破，经典 X25519 部分仍保护握手；即使 X25519 被 Shor 算法攻破，ML-KEM 部分仍保护握手。`rustls` 的密码学提供者只声明上述算法，直接拒绝 ECDSA / RSA / Ed25519 证书、经典密钥交换和 TLS 1.2，对方无法协商到更弱的套件。
+
+为什么重要：今天录下的文件传输，未来可能被有实用规模的量子计算机解密——即「先收集，后解密」。LanToss 现在就堵上了这个窗口，同时不依赖账号、遥测或任何云端服务。
+
+设计、迁移与验证覆盖见 [docs/POST-QUANTUM.md](docs/POST-QUANTUM.md)。
+
 ## 安全模型
 
 - **后量子双向 TLS**：每个实例生成自己的 ML-DSA-65 自签名证书，客户端证书是强制要求；
@@ -212,7 +232,7 @@ lantoss --alias "会议室电脑" --config-dir ./config send --to 192.168.1.23 .
 - **本地界面保护**：UI 只监听 `127.0.0.1`，`/api/*` 需要启动时随机生成的 `X-LanToss-Token`；
 - **不经过云端**：没有账号、遥测或第三方服务器。
 
-更完整的设计见 [docs/PROTOCOL.md](docs/PROTOCOL.md)，后量子迁移细节见
+更完整的协议设计见 [docs/PROTOCOL.md](docs/PROTOCOL.md)，后量子迁移细节见
 [docs/POST-QUANTUM.md](docs/POST-QUANTUM.md)。
 
 ## 架构

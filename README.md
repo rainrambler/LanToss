@@ -10,18 +10,21 @@
 [![License](https://img.shields.io/badge/License-MIT-e5484d.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-2b2b2f)](#platform-support)
 [![Protocol](https://img.shields.io/badge/protocol-lantoss%2F1-55555c)](docs/PROTOCOL.md)
+[![Post-quantum](https://img.shields.io/badge/post--quantum-ML--KEM--768%20%2B%20ML--DSA--65-e5484d)](docs/POST-QUANTUM.md)
 
 **English** · [简体中文](README.zh.md)
 
 </div>
 
-LanToss is a cross-platform LAN file transfer tool written in Rust. It follows the
-product ideas of [LANDrop](https://landrop.app/) and [LocalSend](https://localsend.org/)
-but uses its own transfer protocol:
+LanToss is a cross-platform LAN file transfer tool written in Rust, **post-quantum
+by default**. It follows the product ideas of [LANDrop](https://landrop.app/) and
+[LocalSend](https://localsend.org/) but uses its own transfer protocol:
 
 - Devices on the same LAN are discovered automatically over UDP multicast;
-- ML-DSA-65 self-signed certificates establish **TLS 1.3 mutual authentication (mTLS)**
-  over **X25519MLKEM768**, with device identity pinned by SHA-256 fingerprint;
+- Every transfer is protected by a **post-quantum TLS 1.3** stack: **X25519MLKEM768**
+  hybrid key exchange (ML-KEM-768 + X25519) and **ML-DSA-65** self-signed device
+  certificates with mandatory mutual authentication (mTLS), pinned by SHA-256
+  fingerprint — **no classical fallback**;
 - Files stream from the native desktop window, a browser, the command line, or the
   Android app straight to the peer's disk;
 - The desktop, web, and Android front-ends share one Rust transfer core.
@@ -33,6 +36,7 @@ but uses its own transfer protocol:
 
 | Capability | Details |
 | --- | --- |
+| Post-quantum security | TLS 1.3 only over X25519MLKEM768, ML-DSA-65 mutual TLS identities, 256-bit records; no classical fallback |
 | Native desktop UI | eframe/egui, system file/folder pickers, drag and drop, text messages |
 | Android app | Native foreground service + JNI running the Rust core, system file picker, phone-friendly UI |
 | Automatic discovery | UDP multicast `239.255.77.77:53317`, broadcast every 2 seconds |
@@ -230,6 +234,33 @@ Global options go before `send`:
 lantoss --alias "Meeting room PC" --config-dir ./config send --to 192.168.1.23 ./slides
 ```
 
+## Post-quantum cryptography
+
+LanToss does not wait for Q-Day. Every peer connection is **post-quantum by
+default** — there is no setting to enable and no classical mode to downgrade to:
+
+| Layer | Algorithm | Standard / notes |
+| --- | --- | --- |
+| Transport | TLS 1.3 only | RFC 8446; TLS 1.2 is compiled out and rejected at config time |
+| Key exchange | X25519MLKEM768 | FIPS 203 ML-KEM-768 hybridised with X25519; the only group offered |
+| Device identity | ML-DSA-65 | FIPS 204; a self-signed certificate per device, mandatory mTLS both ways |
+| Record protection | AES-256-GCM, ChaCha20-Poly1305 | 256-bit keys only; AES-128 is not offered |
+| Identity pinning | SHA-256 fingerprint (TOFU) | Pinned on first contact; a changed fingerprint is rejected |
+
+The hybrid key exchange is deliberate: if ML-KEM-768 is broken the classical
+X25519 share still protects the handshake, and if X25519 falls to Shor's
+algorithm the ML-KEM share still protects it. The `rustls` provider advertises
+only these algorithms and rejects ECDSA / RSA / Ed25519 certificates, classical
+key exchange and TLS 1.2 outright, so a peer cannot negotiate a weaker suite.
+
+Why it matters: file transfers recorded today can be decrypted later by a
+cryptographically relevant quantum computer — "harvest now, decrypt later".
+LanToss closes that window today, without accounts, telemetry or cloud
+dependencies.
+
+See [docs/POST-QUANTUM.md](docs/POST-QUANTUM.md) for the design, migration and
+verification coverage.
+
 ## Security model
 
 - **Post-quantum mutual TLS**: every instance generates its own ML-DSA-65 self-signed
@@ -244,7 +275,7 @@ lantoss --alias "Meeting room PC" --config-dir ./config send --to 192.168.1.23 .
   random `X-LanToss-Token` generated at startup.
 - **No cloud**: no accounts, telemetry, or third-party servers.
 
-See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the full design and
+See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the full protocol design and
 [docs/POST-QUANTUM.md](docs/POST-QUANTUM.md) for the post-quantum migration.
 
 ## Architecture
