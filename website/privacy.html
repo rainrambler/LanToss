@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — LanToss</title>
+  <meta name="description" content="LanToss privacy policy: peer-to-peer LAN file transfer with no cloud, no accounts, and no data collection.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="section">
+    <div class="container" style="max-width: 820px;">
+      <p><a href="index.html">← LanToss</a></p>
+      <h1>LanToss Privacy Policy</h1>
+      <p><strong>Effective date:</strong> 2026-12-20<br>
+         <strong>Developer:</strong> VeriToken<br>
+         <strong>App:</strong> LanToss (Microsoft Store package <code>VeriToken.LanToss</code>)</p>
+
+      <p>LanToss is a peer-to-peer local-network file transfer tool. We designed it so
+      that your files and usage stay on your own devices.</p>
+
+      <h2>Data we collect</h2>
+      <ul>
+        <li>We do <strong>not</strong> collect, receive, sell, rent, or share any personal data.</li>
+        <li>There are <strong>no</strong> user accounts, cloud uploads, telemetry, analytics,
+            advertising, or crash-reporting services.</li>
+        <li>Files you send are transferred directly between devices on your local network.
+            They are never routed through, stored on, or visible to our servers.</li>
+        <li>The developer has no access to your files, device names, configuration, or
+            transfer history.</li>
+      </ul>
+
+      <h2>Data stored on your device</h2>
+      <p>LanToss stores the following locally on your device only:</p>
+      <ul>
+        <li>settings such as your device display name, ports, save folder, and language;</li>
+        <li>a locally generated device identity and TLS certificate, plus the fingerprints
+            of peers you have chosen to trust;</li>
+        <li>a local history of recent transfers and manually added devices;</li>
+        <li>files you receive, saved to the folder you configured.</li>
+      </ul>
+      <p>This information stays on your device and can be removed by uninstalling LanToss
+      or deleting its local data.</p>
+
+      <h2>Network activity</h2>
+      <ul>
+        <li>LanToss uses UDP multicast on the local network to discover other LanToss
+            devices and opens TCP/TLS connections directly to peers on the local network
+            (or to an address you enter manually).</li>
+        <li>LanToss opens a local web interface bound to <code>127.0.0.1</code>.</li>
+        <li>LanToss does not connect to any developer-operated or third-party internet
+            service, and it does not transmit data for advertising or analytics.</li>
+        <li>Microsoft Store may collect crash or diagnostic information according to your
+            Windows diagnostic data settings. That data is handled by Microsoft, not us.</li>
+      </ul>
+
+      <h2>Permissions</h2>
+      <p>The Windows package declares local-network capabilities so it can discover and
+      transfer files on your LAN. It also uses full-trust desktop execution to provide
+      its native window, system file/folder pickers, tray icon, and file access.</p>
+
+      <h2>Children's privacy</h2>
+      <p>LanToss does not knowingly collect personal information from anyone, including
+      children.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>If this policy changes, we will update this page with a new effective date.
+      Because LanToss does not collect contact information, material changes will be
+      announced in the project repository.</p>
+
+      <h2>Contact</h2>
+      <p>Questions about this policy can be posted at
+      <a href="https://github.com/rainrambler/LanToss/issues" target="_blank" rel="noopener">github.com/rainrambler/LanToss/issues</a>.</p>
+
+      <hr>
+      <h2 lang="zh-CN">简体中文摘要</h2>
+      <div lang="zh-CN">
+        <p>LanToss 是一款点对点局域网文件传输工具，不设账户、不上传云端、不收集遥测或统计数据，
+        也不会将您的文件发送给开发者或任何第三方。文件仅在局域网设备之间直接传输。</p>
+        <p>应用仅在本地保存设置、设备证书、受信任设备指纹、传输历史和您接收的文件；卸载应用或删除本地数据即可清除。
+        应用使用局域网组播和 TCP/TLS 进行设备发现与传输，并在 <code>127.0.0.1</code> 提供本机网页界面，不会连接任何互联网服务。</p>
+        <p>如有疑问，请前往
+        <a href="https://github.com/rainrambler/LanToss/issues" target="_blank" rel="noopener">GitHub Issues</a> 留言。
+        完整中英文版本见
+        <a href="https://github.com/rainrambler/LanToss/blob/main/PRIVACY.md" target="_blank" rel="noopener">PRIVACY.md</a>。</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
