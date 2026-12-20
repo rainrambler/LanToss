@@ -35,9 +35,15 @@ moves.
 - **Website:** `https://github.com/rainrambler/LanToss`
 - **Support / contact:** `https://github.com/rainrambler/LanToss/issues`
 - **Store logo (300×300):** `packaging/windows-store/Listing/AppTileIcon300x300.png`
-- **Screenshots (Desktop, 1680×865):**
-  `docs/native-ui.png`, `docs/native-incoming.png`
-  (the 1200 px wide `website/assets/*.png` images are below the 1366×768 minimum)
+- **Screenshots (Desktop, 1680×980, 6 per language):**
+  `packaging/windows-store/Screenshots/en-US/` for the English listing and
+  `packaging/windows-store/Screenshots/zh-CN/` for the Simplified Chinese listing.
+  Each set contains: `01-devices-and-send.png`, `02-incoming-request.png`,
+  `03-live-transfer.png`, `04-recent-history.png`, `05-settings.png`,
+  `06-add-device.png`. All are 1680×980 (above the 1366×768 minimum) and use
+  synthetic device names, IP addresses, file names, and `C:\Users\Public\LanToss\...`
+  paths — no real device names, LAN IPs, or personal paths. The 1200 px wide
+  `website/assets/*.png` images are below the minimum and must not be uploaded.
 
 ## Listing — English (United States)
 

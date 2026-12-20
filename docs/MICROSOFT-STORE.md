@@ -98,6 +98,7 @@ python .\scripts\make-store-assets.py
 | `packaging/windows-store/Assets/*.png` | 包内磁贴、StoreLogo、启动画面 PNG |
 | `packaging/windows-store/Listing/AppTileIcon300x300.png` | Partner Center 商店列表用 300×300 图标 |
 | `packaging/windows-store/STORE-LISTING.md` | 可直接粘贴到 Partner Center 的中英文文案和认证说明 |
+| `packaging/windows-store/Screenshots/en-US/*.png`、`zh-CN/*.png` | 商店截图（各 6 张，1680×980，已脱敏） |
 | `scripts/build-msix.ps1` | 构建并打包 MSIX |
 | `scripts/make-store-assets.py` | 从现有图标设计生成 Store PNG 资源 |
 | `PRIVACY.md` / `website/privacy.html` | 隐私政策（Store 列表必填 URL） |
@@ -175,9 +176,14 @@ Submission options 中粘贴 `STORE-LISTING.md` 里的说明即可。
      勾选 Windows 10/11 Desktop。
    - **Store listings**：至少完成一个语言（例如 English (United States)）；文案直接
      复制 `packaging/windows-store/STORE-LISTING.md`。截图上传
-     `docs/native-ui.png` 和 `docs/native-incoming.png`（1680×865，满足 Desktop
-     最小 1366×768；`website/assets/*.png` 只有 1200 宽，不满足要求）。Store logo
-     上传 `packaging/windows-store/Listing/AppTileIcon300x300.png`。
+     `packaging/windows-store/Screenshots/en-US/`（英文列表）和
+     `packaging/windows-store/Screenshots/zh-CN/`（简体中文列表）中的 6 张 PNG：
+     `01-devices-and-send.png`、`02-incoming-request.png`、`03-live-transfer.png`、
+     `04-recent-history.png`、`05-settings.png`、`06-add-device.png`。均为
+     1680×980，满足 Desktop 最小 1366×768；已使用合成设备名、IP、文件名和
+     `C:\Users\Public\LanToss\...` 路径脱敏。`website/assets/*.png` 只有 1200 宽，
+     不满足要求，不要上传。Store logo 上传
+     `packaging/windows-store/Listing/AppTileIcon300x300.png`。
    - **Submission options**：如果要求解释受限能力 `runFullTrust`，粘贴
      `STORE-LISTING.md` 中的 “Restricted capability justification”和 “Notes for
      certification”。建议在认证说明中说明局域网端口用途、无遥测、无需测试账号以及
