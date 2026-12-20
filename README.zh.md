@@ -99,7 +99,7 @@ Windows 发布版以 GUI 子系统构建：双击 `lantoss.exe` 只会打开原�
 .\scripts\build-msix.ps1
 ```
 
-打包、本地测试与 Partner Center 提交步骤见 [docs/MICROSOFT-STORE.md](docs/MICROSOFT-STORE.md)。
+打包、本地测试与 Partner Center 提交步骤见 [docs/MICROSOFT-STORE.md](docs/MICROSOFT-STORE.md)。Microsoft Store 版本采用一次性付费模式；源码与 GitHub Release 构建仍按 MIT 许可提供。
 
 推送 `v*` 标签会触发 `.github/workflows/release.yml`，自动构建 Windows / Android / macOS 三端产物并创建 GitHub Release。
 

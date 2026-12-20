@@ -110,7 +110,9 @@ a zip and prints the checksums):
 
 Build the Microsoft Store MSIX package (`dist/LanToss-1.0.0.0-x64.msix`) with
 `.\scripts\build-msix.ps1`; see [docs/MICROSOFT-STORE.md](docs/MICROSOFT-STORE.md)
-for packaging, local testing, and Partner Center submission steps.
+for packaging, local testing, and Partner Center submission steps. The Microsoft
+Store edition is a one-time paid app; the source code and GitHub release builds
+remain available under the MIT license.
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the Windows,
 Android, and macOS artifacts and creates a GitHub release.

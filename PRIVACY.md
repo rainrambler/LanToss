@@ -11,7 +11,7 @@ your files and usage stay on your own devices.
 
 ### Data we collect
 
-- We do **not** collect, receive, sell, rent, or share any personal data.
+- The LanToss app does **not** collect, receive, sell, rent, or share any personal data.
 - There are **no** user accounts, cloud uploads, telemetry, analytics, advertising,
   or crash-reporting services.
 - Files you send are transferred directly between devices on your local network.
@@ -43,6 +43,17 @@ or deleting its local data.
 - Microsoft Store may collect crash or diagnostic information according to your
   Windows diagnostic data settings. That data is handled by Microsoft, not us.
 
+### Purchases and payments
+
+- LanToss for Windows is sold through Microsoft Store as a one-time paid app.
+  Purchase, payment processing, refunds, and applicable taxes are handled by
+  Microsoft, not by the developer.
+- We do not receive or store your payment card details, billing address, or other
+  payment credentials. Microsoft may provide us with order, sales, and payout
+  reports as needed for accounting and tax compliance; Microsoft handles that data
+  under its own privacy statement.
+- The LanToss app contains no subscriptions, in-app purchases, or advertising.
+
 ### Permissions
 
 The Windows package declares local-network capabilities so it can discover and
@@ -72,7 +83,7 @@ LanToss 是一款点对点局域网文件传输工具。我们的设计目标是
 
 ### 我们收集的信息
 
-- 我们**不收集、不接收、不出售、不出租、不共享**任何个人数据。
+- LanToss 应用本身**不收集、不接收、不出售、不出租、不共享**任何个人数据。
 - 没有用户账户、云端上传、遥测、统计分析、广告或崩溃上报服务。
 - 您发送的文件只在局域网内的设备之间直接传输，不会经过、存储于或暴露给我们的
   服务器。
@@ -98,6 +109,15 @@ LanToss 仅在本地保存以下内容：
   传输数据。
 - Microsoft Store 可能会根据您的 Windows 诊断数据设置收集崩溃或诊断信息，该
   数据由 Microsoft 处理，而非我们。
+
+### 付费与购买
+
+- Windows 版 LanToss 通过 Microsoft Store 以一次性付费方式销售。购买、支付处理、
+  退款及相关税费均由 Microsoft 处理，而非开发者。
+- 我们不会接收或存储您的支付卡信息、账单地址或其他支付凭据。Microsoft 可能根据
+  会计和税务合规需要向我们提供订单、销售和付款报表；Microsoft 依据其自身隐私
+  声明处理这些数据。
+- LanToss 应用不包含订阅、应用内购买或广告。
 
 ### 权限说明
 

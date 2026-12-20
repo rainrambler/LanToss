@@ -23,14 +23,30 @@ Partner Center 中该产品的身份信息已经写入
 
 个人开发者账户 `xinway@msn.com` 可以正常创建提交，但要注意：
 
+- **本应用采用一次性付费模式**：Partner Center 中应选择付费价格档位，而不是
+  `Free`。购买、许可证、退款和税费由 Microsoft Store 处理；应用内没有许可证
+  校验、订阅或内购功能。
+- **付费前必须完成收款和税务资料**：在 Partner Center 的
+  **Payout and tax profile** 中完成税务资料、银行/收款账户设置并等待验证。还请
+  在 Partner Center 核实个人开发者账户在当前地区/业务模式下是否具备销售付费应用
+  的资格；如属商业经营性质，Microsoft 可能要求 Company 开发者账户。
+- **已有免费用户（如先免费上架后再改付费）**：已获取的用户通常会保留已获得的
+  许可证，新用户按新价格购买；具体以 Partner Center 在调价提交时的提示和条款
+  为准。首次提交直接设为付费最简单。
 - **首次发布必须在 Partner Center 网页端完成**：Microsoft Store Developer CLI
   （`msstore`）不能创建首次提交，且它使用 Microsoft Entra ID 凭据而不是个人
-  Microsoft 账户（MSA）；完成首次发布并关联 Entra ID 后，才可用 CLI 发布更新。
+  Microsoft 账户（MSA）。另外，目前 CLI 的更新操作只支持免费产品，付费产品应
+  继续通过 Partner Center 网页端（或 Store Submission API）发布更新。
 - 需要有效的开发者账户、已经预留应用名称 `LanToss`，并完成账户验证。
 - Desktop Bridge / Win32 MSIX 应用即使不收集任何数据，也必须在 Partner Center
   填写**隐私政策 URL**。仓库已提供 `PRIVACY.md` 和 `website/privacy.html`。
 - 提交的 MSIX **不需要**用受信任 CA 的代码签名证书签名：Microsoft Store 会在认证
   通过后自动重新签名。本地侧载测试时再用自签名证书即可。
+
+> **关于开源与免费构建**：项目仍以 MIT 许可开源，GitHub Releases 的便携版与源码
+> 构建仍可免费获取；`website/index.html`、`README.md` 和 `README.zh.md` 已注明
+> Microsoft Store 版本为一次性付费。如果希望付费版避免与免费构建直接竞争，可以
+> 停止在 GitHub Releases 发布 Windows 二进制，但已发布版本仍受 MIT 许可约束。
 
 ## 2. 构建 MSIX 包
 
@@ -141,14 +157,19 @@ Submission options 中粘贴 `STORE-LISTING.md` 里的说明即可。
    产品页；确认应用名称已预留，且 **Product identity** 与上面的表完全一致（大小写
    和空格都要一致）。
 2. 点击 **Start submission** 创建提交，逐项完成：
-   - **Pricing and availability**：选择 Free（免费）、市场、受众等。
+   - **Payout and tax profile**（若尚未完成）：先完成收款和税务资料；否则提交
+     付费价格时可能被阻止。该入口位于 Partner Center 的账户设置中。
+   - **Pricing and availability**：在 **Base price** 选择一个付费价格档位（最低约
+     0.99 USD，**不要选 Free**），按需设置市场、按市场覆盖价格和促销；本应用为
+     **一次性付费**，不配置订阅或内购。**Free trial** 保持 **No free trial**
+     （如未来要提供试用，需先配置试用并在应用中实现限制逻辑）。
    - **Properties**：类别选 **Utilities & tools**（或相近类别）；填写隐私政策 URL：
      `https://github.com/rainrambler/LanToss/blob/main/PRIVACY.md`
      （如果启用了 GitHub Pages 并部署 `website/`，也可以填
      `https://rainrambler.github.io/LanToss/privacy.html`）；网站和 support 可填
      `https://github.com/rainrambler/LanToss` 和 Issues 链接。
-   - **Age ratings**：完成年龄分级问卷（应用无广告、无内购、无用户生成内容，通常
-     对应 3+ / Everyone）。
+   - **Age ratings**：完成年龄分级问卷（应用无广告、无应用内购买、无用户生成内容，
+     通常对应 3+ / Everyone；付费下载由 Store 处理）。
    - **Packages**：上传 `dist\LanToss-1.0.0.0-x64.msix`。未签名包可直接上传，
      Partner Center 校验通过后显示 Validated；Store 发布时会自动签名。确认设备系列
      勾选 Windows 10/11 Desktop。
@@ -169,26 +190,35 @@ Submission options 中粘贴 `STORE-LISTING.md` 里的说明即可。
 > 如果以后改为私有仓库，请把 `website/` 部署到 GitHub Pages 或其他公开站点后再填
 > 对应网页地址。
 
-## 5. 后续更新（可选）
+## 5. 后续更新（付费产品）
 
-更新流程：提高包版本号 → `.\scripts\build-msix.ps1 -Version <新版本>` → 上传到
-Partner Center 的新提交，或在完成首次发布并配置 Entra ID 后使用 Microsoft Store
-Developer CLI：
+更新流程：
 
-```powershell
-# 仅首次配置后需要（需要 Microsoft Entra ID 的 tenant/seller/client 信息和密钥/证书）
-msstore reconfigure --tenantId <tenantId> --sellerId <sellerId> --clientId <clientId> --clientSecret <clientSecret>
+1. 提高包版本号（四段格式，第一段非 0、第四段为 0，且高于已发布版本）；
+2. 执行 `.\scripts\build-msix.ps1 -Version <新版本>`；
+3. 在 Partner Center 创建新提交，上传新的 `.msix`，确认定价和商店列表后提交认证。
 
-# 发布新包（示例，参数以 msstore publish --help 为准）
-msstore publish .\dist\LanToss-<新版本>-x64.msix
-```
+> **关于 Microsoft Store Developer CLI**：截至本文编写时，`msstore` CLI 的更新
+> 操作仅支持免费产品，付费产品请使用 Partner Center 网页端或 Microsoft Store
+> Submission API（`manage-app-submissions`）。CLI 的 `reconfigure` / `publish`
+> 流程也不能代替首次 Partner Center 提交。若未来 Microsoft 为付费产品开放 CLI，
+> 再按官方文档启用。
 
-CLI 不能代替首次的 Partner Center 提交；首次发布仍按第 4 节在网页端完成。
+一次性付费产品不需要在每次发布时重新设置价格；如需调价，在 **Pricing and
+availability** 中修改基础价格或按市场覆盖价格即可。价格调整通常只影响新购买，
+已有购买用户的许可证以 Partner Center 的提示和条款为准。
 
 ## 6. 常见问题
 
 - **能上传 `.exe` 吗？** 本流程提交的是 `.msix`（推荐格式）。不要上传
   `dist/LanToss-windows-x64.exe`。
+- **一次性付费需要改应用代码吗？** 不需要。Store 负责向付费用户授予许可证并阻止
+  未购买用户安装；应用内不需要写许可证校验、订阅或内购代码。只有免费试用、内购
+  解锁或订阅才需要调用 `Windows.Services.Store` API。
+- **个人开发者账户可以卖付费应用吗？** 需要先在 Partner Center 完成收款和税务
+  资料，并确认账户资格；如以商业经营方式发行，Microsoft 可能要求 Company 账户。
+- **已经免费上架后能改成付费吗？** 可以创建新提交并调整价格；已有免费用户的许可
+  通常保留，新用户按新价格获取，具体以 Partner Center 提示为准。
 - **需要购买代码签名证书吗？** MSIX 提交给 Store 不需要；Store 会重新签名。只有
   在 Store 之外分发 MSIX 时才需要受信任 CA 的证书。
 - **`makeappx` 找不到？** 安装 Windows 10/11 SDK；脚本会自动在

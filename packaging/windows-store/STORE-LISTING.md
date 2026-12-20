@@ -16,11 +16,18 @@ moves.
 
 ## Suggested settings
 
-- **Pricing:** Free
+- **Pricing:** One-time paid app. Select a paid base price tier in Partner Center
+  (do not select Free); this is not a subscription and there are no in-app
+  add-ons or purchases.
+- **Free trial:** None by default. If a trial is offered later, configure it in
+  Partner Center and implement the trial restrictions in the app first.
+- **Payout and tax profile:** Complete Partner Center's payout and tax profile
+  before publishing a paid app.
 - **Markets:** All markets (or your preferred selection)
 - **Category:** Utilities & tools
 - **Age rating:** Complete the questionnaire; the app contains no user-generated
-  content, ads, purchases, or objectionable material (typically 3+ / Everyone).
+  content, ads, in-app purchases, or objectionable material (typically 3+ /
+  Everyone). The paid download itself is handled by the Store.
 - **Privacy policy URL:**
   `https://github.com/rainrambler/LanToss/blob/main/PRIVACY.md`
   (or `https://rainrambler.github.io/LanToss/privacy.html` after enabling GitHub
@@ -56,7 +63,7 @@ Key features:
 • Native desktop window with system file pickers and a system tray icon
 • Lightweight, open source (MIT), and available in Deutsch, English, Español, Français, Italiano, and 中文
 
-Your files never pass through a server. LanToss does not collect telemetry or personal data and does not require an account.
+Your files never pass through a server. LanToss does not collect telemetry or personal data and does not require an account. One-time purchase — no subscription and no in-app purchases.
 ```
 
 **App features (up to 20):**
@@ -102,7 +109,7 @@ LanToss 在局域网设备之间直接传输文件和文件夹——没有云端
 • 原生桌面窗口、系统文件选择器和系统托盘图标
 • 轻量、开源（MIT），支持 Deutsch、English、Español、Français、Italiano、中文
 
-您的文件不会经过任何服务器。LanToss 不收集遥测或个人数据，也不需要注册账号。
+您的文件不会经过任何服务器。LanToss 不收集遥测或个人数据，也不需要注册账号。一次付费购买，无订阅、无内购。
 ```
 
 ## Notes for certification
@@ -116,7 +123,7 @@ Network use:
 - An HTTP UI/API is bound to 127.0.0.1:53318 only, protected by a random per-launch token.
 - The app does not connect to any developer-operated or third-party internet service.
 
-No test account is required. To test: launch the app, open the native window, and optionally start a second instance or another LanToss device on the same LAN to discover and send/receive a file. If discovery is blocked by the test network, use the manual IP connect option (both devices run the app). Received files are saved to the user's Downloads\LanToss folder by default. Windows Firewall may prompt for network access on first launch; allow private networks for LAN discovery and transfers.
+No test account is required. LanToss is a one-time paid app with no in-app purchases, subscriptions, or trial restrictions; purchase and licensing are handled by the Microsoft Store. To test: launch the app, open the native window, and optionally start a second instance or another LanToss device on the same LAN to discover and send/receive a file. If discovery is blocked by the test network, use the manual IP connect option (both devices run the app). Received files are saved to the user's Downloads\LanToss folder by default. Windows Firewall may prompt for network access on first launch; allow private networks for LAN discovery and transfers.
 
 The app uses the runFullTrust capability because it is a Win32 desktop application built with egui/OpenGL that needs native windowing, system file/folder pickers, system tray integration, and direct file system access for sending and saving user-selected files.
 ```
@@ -141,5 +148,10 @@ LanToss listens for incoming peer-to-peer connections on the local network (TCP 
    `-Version` to `scripts/build-msix.ps1` (four parts, first part ≥ 1, fourth
    part 0, strictly higher than the previously published package).
 2. Run `.\scripts\build-msix.ps1 -Version <new-version>`.
-3. Upload the new `.msix` in Partner Center (or publish via Microsoft Store
-   Developer CLI after configuring Entra ID credentials).
+3. Upload the new `.msix` in Partner Center (or use the Store Submission API).
+   The Microsoft Store Developer CLI currently supports update operations for
+   free products only, so paid products should be updated through Partner
+   Center unless Microsoft adds paid-product support.
+4. Keep the paid base price and market overrides unchanged unless you intend
+   to change the price; pricing is managed on the submission's Pricing and
+   availability page.
