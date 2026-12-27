@@ -24,6 +24,10 @@ use crate::util::{
 };
 
 const OFFLINE_AFTER_MS: i64 = 12_000;
+/// Peers that have not sent a UDP discovery heartbeat recently are actively
+/// probed over their authenticated API. This keeps presence working when
+/// multicast is blocked and lets manually added devices stay online.
+const PROBE_AFTER_MS: i64 = 4_000;
 const PENDING_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 const ACTIVE_TIMEOUT: Duration = Duration::from_secs(2 * 60 * 60);
 
@@ -343,6 +347,87 @@ impl AppState {
             self.emit();
         }
         changed
+    }
+
+    /// IDs of peers whose presence has not been refreshed recently enough and
+    /// should be checked over the peer API by the background presence loop.
+    pub fn peers_needing_probe(&self) -> Vec<String> {
+        let now = now_ms();
+        let peers = self.peers.read().unwrap();
+        peers
+            .iter()
+            .filter(|(_, peer)| now.saturating_sub(peer.last_seen) >= PROBE_AFTER_MS)
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
+    /// Actively verify a peer over mTLS and mark it online when reachable.
+    ///
+    /// Discovery beacons are the primary presence signal, but multicast is
+    /// often filtered (firewalls, VPNs, client isolation) and manually added
+    /// peers never send us beacons. A successful authenticated `info` request
+    /// proves the peer is still present, so it refreshes `last_seen` just like
+    /// a discovery heartbeat. Metadata changes are persisted, while an already
+    /// online peer whose details did not change does not trigger an event.
+    pub async fn probe_peer(self: &Arc<Self>, id: &str) -> bool {
+        let (ip, port, fingerprint) = {
+            let peers = self.peers.read().unwrap();
+            let Some(peer) = peers.get(id) else {
+                return false;
+            };
+            (peer.ip, peer.info.port, peer.info.fingerprint.clone())
+        };
+        let identity = self.client_identity();
+        let (info, observed) = match client::fetch_device(&identity, ip, port).await {
+            Ok(value) => value,
+            Err(err) => {
+                tracing::debug!("主动探测设备 {id} 失败: {err}");
+                return false;
+            }
+        };
+        if info.id != id
+            || info.protocol != PROTOCOL
+            || info.port == 0
+            || info.fingerprint.len() != 64
+            || info.alias.is_empty()
+            || !info.fingerprint.eq_ignore_ascii_case(&observed)
+            || !fingerprint.eq_ignore_ascii_case(&observed)
+        {
+            tracing::debug!("主动探测设备 {id} 身份校验失败，忽略结果");
+            return false;
+        }
+        let now = now_ms();
+        let changed;
+        let persist;
+        {
+            let mut peers = self.peers.write().unwrap();
+            let Some(peer) = peers.get_mut(id) else {
+                return false;
+            };
+            if !peer
+                .info
+                .fingerprint
+                .eq_ignore_ascii_case(&info.fingerprint)
+            {
+                return false;
+            }
+            let was_offline = now.saturating_sub(peer.last_seen) >= OFFLINE_AFTER_MS;
+            let metadata_changed = peer.info.alias != info.alias
+                || peer.info.device_type != info.device_type
+                || peer.info.port != info.port
+                || peer.info.version != info.version;
+            changed = was_offline || metadata_changed;
+            persist = metadata_changed;
+            peer.info = info;
+            peer.last_seen = now;
+        }
+        if persist {
+            self.save_peers();
+        }
+        if changed {
+            self.emit();
+        }
+        true
     }
 
     pub async fn add_manual_peer(self: &Arc<Self>, address: &str) -> Result<PeerView> {
@@ -1579,5 +1664,83 @@ mod tests {
         };
         let files = AppState::prepare_files(vec![future]).unwrap();
         assert!(files[0].kind.is_none());
+    }
+
+    async fn start_test_instance(
+        temp: &tempfile::TempDir,
+        alias: &str,
+    ) -> crate::http::ServerHandle {
+        let paths = AppPaths::discover(Some(temp.path().join("config"))).unwrap();
+        let cert = CertMaterial::load_or_create(&paths, "127.0.0.1".parse().unwrap()).unwrap();
+        let settings = Settings {
+            alias: alias.to_string(),
+            port: 0,
+            ui_port: 0,
+            download_dir: temp.path().join("downloads"),
+            discovery: false,
+            ..Settings::default()
+        };
+        crate::http::start(crate::http::ServerOptions {
+            paths,
+            settings,
+            cert,
+            device_id: uuid::Uuid::new_v4().to_string(),
+            local_ip: "127.0.0.1".parse().unwrap(),
+            discovery: false,
+        })
+        .await
+        .unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn stale_peers_are_probed_back_online_without_discovery() {
+        let temp_a = tempfile::tempdir().unwrap();
+        let temp_b = tempfile::tempdir().unwrap();
+        let a = start_test_instance(&temp_a, "Probe-A").await;
+        let b = start_test_instance(&temp_b, "Probe-B").await;
+
+        let b_id = b.state.local_info().id;
+        let added = a
+            .state
+            .add_manual_peer(&format!("127.0.0.1:{}", b.api_addr.port()))
+            .await
+            .unwrap();
+        assert!(added.online);
+
+        // Simulate a saved peer whose last discovery heartbeat is old (or a
+        // peer behind a firewall that drops UDP multicast).
+        {
+            let mut peers = a.state.peers.write().unwrap();
+            peers.get_mut(&b_id).unwrap().last_seen = 0;
+        }
+        assert!(a.state.peers_needing_probe().contains(&b_id));
+        assert!(
+            !a.state
+                .snapshot()
+                .peers
+                .iter()
+                .find(|peer| peer.id == b_id)
+                .unwrap()
+                .online
+        );
+
+        let mut online = false;
+        for _ in 0..80 {
+            if a.state
+                .snapshot()
+                .peers
+                .iter()
+                .find(|peer| peer.id == b_id)
+                .is_some_and(|peer| peer.online)
+            {
+                online = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert!(online, "presence loop should probe stale peers back online");
+
+        a.shutdown().await;
+        b.shutdown().await;
     }
 }

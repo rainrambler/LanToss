@@ -1,5 +1,6 @@
 //! HTTP servers: a loopback-only UI/API and the mutual-TLS peer API.
 
+use std::collections::HashSet;
 use std::convert::Infallible;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
@@ -137,6 +138,10 @@ pub async fn start(mut options: ServerOptions) -> Result<ServerHandle> {
         Arc::clone(&state),
         shutdown.clone(),
     )));
+    tasks.push(tokio::spawn(presence_loop(
+        Arc::clone(&state),
+        shutdown.clone(),
+    )));
 
     Ok(ServerHandle {
         state,
@@ -158,6 +163,52 @@ async fn cleanup_loop(state: Arc<AppState>, shutdown: CancellationToken) {
             }
         }
     }
+}
+
+/// Keeps saved peers' online status honest without relying on UDP multicast.
+///
+/// Discovery heartbeats refresh `last_seen` every couple of seconds when they
+/// get through. Peers that have not been heard from recently (including manual
+/// peers and saved peers when discovery is blocked or disabled) are therefore
+/// probed over their authenticated HTTPS API. Probes run concurrently and are
+/// deduplicated so a dead host cannot stall checks for the other peers.
+async fn presence_loop(state: Arc<AppState>, shutdown: CancellationToken) {
+    let mut interval = tokio::time::interval(Duration::from_secs(3));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut tasks = tokio::task::JoinSet::new();
+    let mut in_flight: HashSet<String> = HashSet::new();
+    loop {
+        tokio::select! {
+            _ = shutdown.cancelled() => break,
+            result = tasks.join_next(), if !tasks.is_empty() => {
+                match result {
+                    Some(Ok(id)) => {
+                        in_flight.remove(&id);
+                    }
+                    Some(Err(err)) => {
+                        tracing::debug!("主动探测任务异常: {err}");
+                        in_flight.clear();
+                    }
+                    None => {}
+                }
+            }
+            _ = interval.tick() => {
+                for id in state.peers_needing_probe() {
+                    if !in_flight.insert(id.clone()) {
+                        continue;
+                    }
+                    let state = Arc::clone(&state);
+                    tasks.spawn(async move {
+                        if state.probe_peer(&id).await {
+                            tracing::trace!("设备 {id} 主动探测成功");
+                        }
+                        id
+                    });
+                }
+            }
+        }
+    }
+    tasks.abort_all();
 }
 
 async fn tls_accept_loop(
