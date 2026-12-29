@@ -1,14 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Favicon artwork mapped from the 64x64 design space (scale 108/64). -->
+    <!-- Main toss trail: (13,41) -> (39,21), horizontal gradient. -->
+    <path
+        android:pathData="M21.9375,69.1875 L65.8125,35.4375"
+        android:strokeWidth="3.7125"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="21.9375"
+                android:startY="0"
+                android:endX="65.8125"
+                android:endY="0"
+                android:startColor="#00E5484D"
+                android:endColor="#FFFF8A8E" />
+        </aapt:attr>
+    </path>
+    <!-- Secondary trail: (15,49) -> (33,35), 55% opacity. -->
+    <path
+        android:pathData="M25.3125,82.6875 L55.6875,59.0625"
+        android:strokeColor="#8CE5484D"
+        android:strokeWidth="2.53125"
+        android:strokeLineCap="round" />
+    <!-- Red dot (45,19) r=5. -->
     <path
         android:fillColor="#E5484D"
-        android:fillType="evenOdd"
-        android:pathData="M54,24 A30,30 0 1,1 53.9,24 Z M54,32 A22,22 0 1,0 54.1,32 Z" />
+        android:pathData="M75.9375,32.0625 m-8.4375,0 a8.4375,8.4375 0 1,0 16.875,0 a8.4375,8.4375 0 1,0 -16.875,0" />
+    <!-- 16% halo around the dot, r=8.5. -->
     <path
-        android:fillColor="#FFD4D5"
-        android:pathData="M78,30 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+        android:fillColor="#29E5484D"
+        android:pathData="M75.9375,32.0625 m-14.34375,0 a14.34375,14.34375 0 1,0 28.6875,0 a14.34375,14.34375 0 1,0 -28.6875,0" />
 </vector>

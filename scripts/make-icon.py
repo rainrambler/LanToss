@@ -1,8 +1,9 @@
 """Regenerate assets/lantoss.ico and assets/lantoss.icns.
 
-The artwork mirrors the in-window icon in src/native.rs (dark rounded tile,
-crimson ring and dot), so the executable, taskbar, window and macOS app icons
-stay in sync.
+The artwork mirrors the Web favicon in src/web/favicon.svg (dark rounded
+gradient tile, crimson outline, two diagonal toss trails and a glowing red
+dot), so the executable, taskbar, tray, window, macOS bundle and Store tile
+icons stay in sync with the Favicon.
 
 Usage: python scripts/make-icon.py
 """
@@ -52,21 +53,84 @@ ICNS_PNG_TYPES = (
     (b"ic14", 512),
 )
 
+# Palette and geometry from src/web/favicon.svg (64x64 design space).
+BG_START = (20.0, 20.0, 22.0)  # #141416
+BG_END = (8.0, 8.0, 10.0)  # #08080a
+CRIMSON = (229.0, 72.0, 77.0)  # #e5484d
+CRIMSON_LIGHT = (255.0, 138.0, 142.0)  # #ff8a8e
 
-def sample(px: float, py: float) -> tuple[int, int, int] | None:
-    """Colour of a point given in the 64x64 design space, or None outside."""
-    if not (0.0 <= px <= 64.0 and 0.0 <= py <= 64.0):
+
+def _mix(a: tuple[float, ...], b: tuple[float, ...], t: float) -> tuple[float, ...]:
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def _rounded_rect_distance(
+    px: float, py: float, cx: float, cy: float, half: float, radius: float
+) -> float:
+    """Signed distance to a rounded square (negative inside)."""
+    qx = abs(px - cx) - (half - radius)
+    qy = abs(py - cy) - (half - radius)
+    return math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - radius
+
+
+def _segment_distance(
+    px: float, py: float, ax: float, ay: float, bx: float, by: float
+) -> float:
+    """Distance from a point to a line segment (round caps)."""
+    vx, vy = bx - ax, by - ay
+    t = ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)
+    t = min(1.0, max(0.0, t))
+    return math.hypot(px - (ax + vx * t), py - (ay + vy * t))
+
+
+def _over(dst: tuple[float, float, float, float], rgb: tuple[float, ...], alpha: float) -> tuple[float, float, float, float]:
+    """Source-over compositing with straight (non-premultiplied) colours."""
+    sr, sg, sb = rgb
+    dr, dg, db, da = dst
+    out_a = alpha + da * (1.0 - alpha)
+    if out_a <= 0.0:
+        return (0.0, 0.0, 0.0, 0.0)
+    existing = da * (1.0 - alpha)
+    return (
+        (sr * alpha + dr * existing) / out_a,
+        (sg * alpha + dg * existing) / out_a,
+        (sb * alpha + db * existing) / out_a,
+        out_a,
+    )
+
+
+def sample(px: float, py: float) -> tuple[float, float, float, float] | None:
+    """Straight RGBA of a point in the 64x64 favicon design space, or None."""
+    # Rounded tile: rect 64x64 rx=16.
+    if _rounded_rect_distance(px, py, 32.0, 32.0, 32.0, 16.0) > 0.0:
         return None
-    corner_x = min(max(px, 14.0), 50.0)
-    corner_y = min(max(py, 14.0), 50.0)
-    outside_corner = (px < 14.0 or px > 50.0) and (py < 14.0 or py > 50.0)
-    if outside_corner and math.hypot(px - corner_x, py - corner_y) > 14.0:
-        return None
-    if math.hypot(px - 45.0, py - 19.0) < 4.5:
-        return (229, 72, 77)
-    if abs(math.hypot(px - 32.0, py - 32.0) - 15.0) < 2.2:
-        return (200, 55, 60)
-    return (10, 10, 12)
+
+    # Diagonal gradient from top-left #141416 to bottom-right #08080a.
+    t = min(1.0, max(0.0, (px + py) / 128.0))
+    color = (*_mix(BG_START, BG_END, t), 1.0)
+
+    # Inset outline: rect x/y=0.75, w/h=62.5, rx=15.25, stroke 1, 45% opacity.
+    if abs(_rounded_rect_distance(px, py, 32.0, 32.0, 31.25, 15.25)) <= 0.5:
+        color = _over(color, CRIMSON, 0.45)
+
+    # Main toss trail: (13,41) -> (39,21), stroke 2.2, round caps, horizontal
+    # gradient fading from transparent crimson to opaque #ff8a8e.
+    if _segment_distance(px, py, 13.0, 41.0, 39.0, 21.0) <= 1.1:
+        t = min(1.0, max(0.0, (px - 13.0) / 26.0))
+        color = _over(color, _mix(CRIMSON, CRIMSON_LIGHT, t), t)
+
+    # Secondary trail: (15,49) -> (33,35), stroke 1.5, 55% opacity.
+    if _segment_distance(px, py, 15.0, 49.0, 33.0, 35.0) <= 0.75:
+        color = _over(color, CRIMSON, 0.55)
+
+    # Red dot at (45,19) r=5 with a 16% halo r=8.5.
+    dot = math.hypot(px - 45.0, py - 19.0)
+    if dot <= 5.0:
+        color = _over(color, CRIMSON, 1.0)
+    if dot <= 8.5:
+        color = _over(color, CRIMSON, 0.16)
+
+    return color
 
 
 def render(size: int, padding: float = 0.0) -> bytes:
@@ -76,11 +140,11 @@ def render(size: int, padding: float = 0.0) -> bytes:
     step = 1.0 / samples
     offset = padding * size
     scale = 64.0 / (size - 2.0 * offset)
+    total = samples * samples
     pixels = bytearray()
     for y in range(size):
         for x in range(size):
-            hits = 0
-            red = green = blue = 0
+            red = green = blue = alpha = 0.0
             for sy in range(samples):
                 for sx in range(samples):
                     color = sample(
@@ -89,14 +153,21 @@ def render(size: int, padding: float = 0.0) -> bytes:
                     )
                     if color is None:
                         continue
-                    hits += 1
-                    red += color[0]
-                    green += color[1]
-                    blue += color[2]
-            if hits == 0:
+                    red += color[0] * color[3]
+                    green += color[1] * color[3]
+                    blue += color[2] * color[3]
+                    alpha += color[3]
+            if alpha == 0.0:
                 pixels += b"\x00\x00\x00\x00"
             else:
-                pixels += bytes((red // hits, green // hits, blue // hits, hits * 255 // (samples**2)))
+                pixels += bytes(
+                    (
+                        min(255, max(0, round(red / alpha))),
+                        min(255, max(0, round(green / alpha))),
+                        min(255, max(0, round(blue / alpha))),
+                        min(255, max(0, round(alpha * 255.0 / total))),
+                    )
+                )
     return bytes(pixels)
 
 

@@ -34,9 +34,13 @@ cargo run --no-default-features -- --web --no-open
 On Windows, `build.rs` embeds `assets/lantoss.ico` plus version metadata with the
 Windows SDK resource compiler (`rc.exe`), so the executable and taskbar show the
 LanToss icon; release builds also use the GUI subsystem and start without a
-console window. Regenerate both icons (`assets/lantoss.ico` and
-`assets/lantoss.icns`) with `python scripts/make-icon.py` if the artwork changes;
-on macOS the script also feeds `iconutil` so the `.icns` gets every small slot.
+console window. The Web favicon (`src/web/favicon.svg`) is the source artwork for
+every platform icon: regenerate `assets/lantoss.ico` and `assets/lantoss.icns`
+with `python scripts/make-icon.py`, then refresh the Microsoft Store tiles with
+`python scripts/make-store-assets.py`. On macOS `make-icon.py` also feeds
+`iconutil` so the `.icns` gets every small slot. Keep the native window icon
+(`app_icon` in `src/native.rs`) and the Android vector drawables in sync when the
+favicon geometry changes.
 
 ## Checks
 

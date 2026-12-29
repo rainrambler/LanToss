@@ -116,10 +116,13 @@ def splash_png(icon) -> bytes:
     # Laptop (sender) on the left of the diagram.
     draw.rounded_rectangle(box(258, 160, 342, 220), radius=px(8), fill=surface, outline=line_color, width=px(2.6))
     draw.rounded_rectangle(box(264, 166, 336, 214), radius=px(4), fill=screen)
-    ring_cx, ring_cy, ring_r = 300, 190, 12
-    draw.ellipse(box(ring_cx - ring_r, ring_cy - ring_r, ring_cx + ring_r, ring_cy + ring_r), outline=accent, width=px(3))
+    # Miniature favicon motif: two diagonal toss trails and a red dot.
+    draw.line([(px(284), px(201)), (px(302), px(185))], fill=accent, width=px(3))
+    for cap_x, cap_y in ((284, 201), (302, 185)):
+        draw.ellipse(box(cap_x - 1.5, cap_y - 1.5, cap_x + 1.5, cap_y + 1.5), fill=accent)
+    draw.line([(px(287), px(207)), (px(298), px(198))], fill=(132, 45, 50, 255), width=px(2))
     dot_r = 3.4
-    draw.ellipse(box(309 - dot_r, 180 - dot_r, 309 + dot_r, 180 + dot_r), fill=accent)
+    draw.ellipse(box(310 - dot_r, 178 - dot_r, 310 + dot_r, 178 + dot_r), fill=accent)
     draw.rounded_rectangle(box(246, 222, 354, 231), radius=px(4), fill=(63, 63, 70, 255))
     draw.line(box(288, 225, 312, 225), fill=(82, 82, 91, 255), width=px(1.6))
 

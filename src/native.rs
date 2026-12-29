@@ -2397,34 +2397,116 @@ async fn send_transfer_files(
 }
 
 fn app_icon() -> egui::IconData {
+    // Mirrors src/web/favicon.svg in the same 64x64 design space: dark rounded
+    // gradient tile, crimson outline, two diagonal toss trails and a glowing
+    // red dot.
     const SIZE: u32 = 64;
+    const SAMPLES: u32 = 4;
+    const BG_START: [f32; 3] = [20.0, 20.0, 22.0]; // #141416
+    const BG_END: [f32; 3] = [8.0, 8.0, 10.0]; // #08080a
+    const CRIMSON: [f32; 3] = [229.0, 72.0, 77.0]; // #e5484d
+    const CRIMSON_LIGHT: [f32; 3] = [255.0, 138.0, 142.0]; // #ff8a8e
+
+    fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
+        [
+            a[0] + (b[0] - a[0]) * t,
+            a[1] + (b[1] - a[1]) * t,
+            a[2] + (b[2] - a[2]) * t,
+        ]
+    }
+
+    fn rounded_rect_distance(px: f32, py: f32, half: f32, radius: f32) -> f32 {
+        let qx = (px - 32.0).abs() - (half - radius);
+        let qy = (py - 32.0).abs() - (half - radius);
+        qx.max(qy).min(0.0) + qx.max(0.0).hypot(qy.max(0.0)) - radius
+    }
+
+    fn segment_distance(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
+        let vx = bx - ax;
+        let vy = by - ay;
+        let t = (((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)).clamp(0.0, 1.0);
+        (px - (ax + vx * t)).hypot(py - (ay + vy * t))
+    }
+
+    fn over(dst: [f32; 4], rgb: [f32; 3], alpha: f32) -> [f32; 4] {
+        let out_a = alpha + dst[3] * (1.0 - alpha);
+        if out_a <= 0.0 {
+            return [0.0; 4];
+        }
+        let existing = dst[3] * (1.0 - alpha);
+        [
+            (rgb[0] * alpha + dst[0] * existing) / out_a,
+            (rgb[1] * alpha + dst[1] * existing) / out_a,
+            (rgb[2] * alpha + dst[2] * existing) / out_a,
+            out_a,
+        ]
+    }
+
+    fn sample(px: f32, py: f32) -> Option<[f32; 4]> {
+        // Rounded tile: rect 64x64 rx=16.
+        if rounded_rect_distance(px, py, 32.0, 16.0) > 0.0 {
+            return None;
+        }
+
+        // Diagonal gradient from top-left #141416 to bottom-right #08080a.
+        let bg_t = ((px + py) / 128.0).clamp(0.0, 1.0);
+        let base = mix(BG_START, BG_END, bg_t);
+        let mut color = [base[0], base[1], base[2], 1.0];
+
+        // Inset outline: rect inset 0.75, rx=15.25, stroke 1, 45% opacity.
+        if rounded_rect_distance(px, py, 31.25, 15.25).abs() <= 0.5 {
+            color = over(color, CRIMSON, 0.45);
+        }
+
+        // Main toss trail: (13,41) -> (39,21), stroke 2.2, horizontal gradient
+        // fading from transparent crimson to opaque #ff8a8e.
+        if segment_distance(px, py, 13.0, 41.0, 39.0, 21.0) <= 1.1 {
+            let t = ((px - 13.0) / 26.0).clamp(0.0, 1.0);
+            color = over(color, mix(CRIMSON, CRIMSON_LIGHT, t), t);
+        }
+
+        // Secondary trail: (15,49) -> (33,35), stroke 1.5, 55% opacity.
+        if segment_distance(px, py, 15.0, 49.0, 33.0, 35.0) <= 0.75 {
+            color = over(color, CRIMSON, 0.55);
+        }
+
+        // Red dot at (45,19) r=5 with a 16% halo r=8.5.
+        let dot = (px - 45.0).hypot(py - 19.0);
+        if dot <= 5.0 {
+            color = over(color, CRIMSON, 1.0);
+        }
+        if dot <= 8.5 {
+            color = over(color, CRIMSON, 0.16);
+        }
+
+        Some(color)
+    }
+
     let mut rgba = vec![0u8; (SIZE * SIZE * 4) as usize];
+    let total = (SAMPLES * SAMPLES) as f32;
     for y in 0..SIZE {
         for x in 0..SIZE {
-            let px = x as f32 + 0.5;
-            let py = y as f32 + 0.5;
-            let corner_x = px.clamp(14.0, 50.0);
-            let corner_y = py.clamp(14.0, 50.0);
-            let outside_corner = (px < 14.0 || px > 50.0) && (py < 14.0 || py > 50.0);
-            if outside_corner && ((px - corner_x).powi(2) + (py - corner_y).powi(2)).sqrt() > 14.0 {
-                continue;
+            let mut sum = [0.0f32; 4];
+            for sy in 0..SAMPLES {
+                for sx in 0..SAMPLES {
+                    let px = x as f32 + (sx as f32 + 0.5) / SAMPLES as f32;
+                    let py = y as f32 + (sy as f32 + 0.5) / SAMPLES as f32;
+                    if let Some([r, g, b, a]) = sample(px, py) {
+                        sum[0] += r * a;
+                        sum[1] += g * a;
+                        sum[2] += b * a;
+                        sum[3] += a;
+                    }
+                }
             }
-            let center = (px - 32.0).powi(2) + (py - 32.0).powi(2);
-            let distance = center.sqrt();
-            let ring = (distance - 15.0).abs() < 2.2;
-            let dot = (px - 45.0).powi(2) + (py - 19.0).powi(2) < 4.5f32.powi(2);
-            let (r, g, b) = if dot {
-                (229, 72, 77)
-            } else if ring {
-                (200, 55, 60)
-            } else {
-                (10, 10, 12)
-            };
-            let index = ((y * SIZE + x) * 4) as usize;
-            rgba[index] = r;
-            rgba[index + 1] = g;
-            rgba[index + 2] = b;
-            rgba[index + 3] = 255;
+            let alpha = sum[3] / total;
+            if alpha > 0.0 {
+                let index = ((y * SIZE + x) * 4) as usize;
+                rgba[index] = (sum[0] / sum[3]).round().clamp(0.0, 255.0) as u8;
+                rgba[index + 1] = (sum[1] / sum[3]).round().clamp(0.0, 255.0) as u8;
+                rgba[index + 2] = (sum[2] / sum[3]).round().clamp(0.0, 255.0) as u8;
+                rgba[index + 3] = (alpha * 255.0).round().clamp(0.0, 255.0) as u8;
+            }
         }
     }
     egui::IconData {
