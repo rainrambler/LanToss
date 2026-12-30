@@ -6,6 +6,12 @@
 > 结论先说：**用「Rust 静态库 + Swift 壳 + WKWebView 复用现有 Web UI」**，可以复用约 95%
 > 的现有代码；真正卡住 iOS 的不是代码，而是三个系统级约束：macOS 工具链、本地网络/组播
 > 权限、以及 iOS 不允许后台常驻服务。
+>
+> **实现状态：** 仓库已加入 `src/ios.rs` C ABI、`ios/LanToss/` Swift 壳与 Xcode 工程、
+> `ios/build-rust.sh` 和上架指南 [`docs/APP-STORE.md`](APP-STORE.md)。Bonjour 发现使用
+> `NetServiceBrowser`/`NetService`（`_lantoss._tcp`）并通过 `lantoss_ios_note_peer` 注入
+> Rust。当前开发环境没有完整 Xcode 与 iOS SDK，因此尚未在本机构建 xcframework 或运行
+> 模拟器/真机测试；详细签名、归档和审核步骤见 `docs/APP-STORE.md`。
 
 ---
 
@@ -32,8 +38,8 @@
 ┌────────────────────────── iOS App（Swift）──────────────────────────┐
 │  AppDelegate / SceneDelegate                                        │
 │    ├─ LanTossRuntime：启动/停止内核，管理前后台                       │
-│    ├─ LanTossDiscovery：NWBrowser/NSNetService（Bonjour）           │
-│    └─ ViewController                                                │
+│    ├─ LanTossBonjour：NetServiceBrowser/NetService（Bonjour）       │
+│    └─ WebViewController                                             │
 │         └─ WKWebView  ──►  http://127.0.0.1:53318/  （现有 Web UI）  │
 └───────────────────────────────┬─────────────────────────────────────┘
                                 │ C ABI（staticlib liblantoss.a）
@@ -49,7 +55,7 @@
 | Android | iOS |
 | --- | --- |
 | `android_jni.rs`（JNI） | `ios.rs`（`extern "C"`） |
-| `MainActivity` + WebView | `ViewController` + WKWebView |
+| `MainActivity` + WebView | `SceneDelegate` / `WebViewController` + WKWebView |
 | `LanTossService`（前台服务） | 无对应物，改为「前台运行 + 短暂后台宽限」 |
 | `LanTossRuntime`（单例） | `LanTossRuntime`（Swift 单例） |
 | 组播 + Wi-Fi 锁 | 组播（需权限）或 Bonjour |
@@ -82,16 +88,15 @@ iOS 14 起有两层门槛：
    - 拿不到时，`join_multicast_v4` 会失败——现有代码已经能优雅降级（`discovery::spawn`
      返回 `None`，只打一条警告，手动添加 IP 仍然可用）。
 
-**推荐策略**：
+**当前实现策略**：
 
-- 第一阶段：直接复用组播代码 + 申请 entitlement，同时保留"手动输入 IP"作为兜底
-  （现有 UI 已支持）。
-- 如果 entitlement 迟迟不批，改用 **Bonjour**：Swift 用 `NWBrowser` 浏览 `_lantoss._tcp`，
-  用 `NSNetService` 广播自己的 alias/指纹/端口（TXT 记录），再把发现的设备通过新的 FFI
-  函数注入 Rust 状态。协议里的 TCP/TLS 部分完全不变，只是发现通道换了。
-
-> Bonjour 方案需要给 `src/ios.rs` 增加一个 `lantoss_ios_note_peer(...)`，内部调用
-> `AppState::note_discovered(date, ip)`。这是方案里唯一需要给"发现"加的新接口。
+- Swift 用 `NetServiceBrowser` 浏览 `_lantoss._tcp`，用 `NetService` 广播自己的
+  alias/指纹/端口（TXT 记录），再把发现的设备通过 `lantoss_ios_note_peer(...)` 注入
+  Rust 状态；协议里的 TCP/TLS 部分完全不变，只是发现通道换了。
+- Rust 仍会尝试 UDP 组播（申请到 `com.apple.developer.networking.multicast` 后可启用），
+  没有权限时 `discovery::spawn` 友好降级；「手动输入 IP」始终作为兜底（现有 UI 已支持）。
+- 组播 entitlement 配置见 `ios/LanToss/Config/LanToss+Multicast.entitlements`，默认
+  `LanToss.entitlements` 不申请任何受限权限。
 
 ### 3.3 iOS 不允许后台常驻
 
@@ -154,126 +159,75 @@ cargo rustc --release --lib --target aarch64-apple-ios \
 > 已验证：这套命令在桌面平台同样能产出静态库（Windows 上是 `lantoss.lib`），说明
 > "不启用 native 特性 + staticlib" 的组合本身没有问题，iOS 上只差 Apple SDK 和目标三元组。
 
-### 5.2 `src/ios.rs`（新增，C ABI）
+### 5.2 `src/ios.rs`（已实现，C ABI）
 
-```rust
-//! iOS FFI：Swift 壳通过 C ABI 启动/停止 Rust 内核。
+导出的 C 函数（声明见 `ios/LanToss/Config/LanToss-Bridging-Header.h`）：
 
-use std::ffi::{CStr, CString};
-use std::net::IpAddr;
-use std::os::raw::{c_char, c_int};
-use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
-
-use anyhow::{Context, Result};
-use tokio::runtime::Runtime;
-
-use crate::config::AppPaths;
-use crate::http::{self, ServerHandle, ServerOptions};
-use crate::tls::CertMaterial;
-
-struct IosServer {
-    handle: ServerHandle,
-    runtime: Runtime,
-    ui_port: u16,
-}
-
-fn server_cell() -> &'static Mutex<Option<IosServer>> {
-    static SERVER: OnceLock<Mutex<Option<IosServer>>> = OnceLock::new();
-    SERVER.get_or_init(|| Mutex::new(None))
-}
-
-/// 启动内核，返回 UI 端口；失败返回 -1，错误写入 `out_err`（调用方需提供
-/// 至少 512 字节缓冲）。
-#[no_mangle]
-pub unsafe extern "C" fn lantoss_ios_start(
-    config_dir: *const c_char,
-    download_dir: *const c_char,
-    alias: *const c_char,
-    device_type: *const c_char,
-    api_port: u16,
-    ui_port: u16,
-    out_err: *mut c_char,
-    out_err_len: usize,
-) -> c_int {
-    // 结构与 android_jni.rs 一致：Paths → Settings（读 settings.json）
-    // → CertMaterial → Runtime → http::start
-}
-
-#[no_mangle]
-pub extern "C" fn lantoss_ios_stop() {
-    // 停运行时、释放端口
-}
-
-/// Bonjour 发现结果注入（无组播 entitlement 时使用）。
-#[no_mangle]
-pub unsafe extern "C" fn lantoss_ios_note_peer(
-    id: *const c_char,
-    alias: *const c_char,
-    device_type: *const c_char,
-    fingerprint: *const c_char,
-    port: u16,
-    ip: *const c_char,
-) -> bool {
-    false // 解析后调用 state.note_discovered(...)
-}
+```c
+int32_t lantoss_ios_start(const char *config_dir,
+                          const char *download_dir,
+                          const char *alias,
+                          const char *device_type,
+                          uint16_t api_port,
+                          uint16_t ui_port,
+                          char *out_err,
+                          size_t out_err_len);
+void    lantoss_ios_stop(void);
+bool    lantoss_ios_note_peer(const char *id,
+                              const char *alias,
+                              const char *device_type,
+                              const char *fingerprint,
+                              uint16_t port,
+                              const char *ip);
+char   *lantoss_ios_local_info(void);
+void    lantoss_ios_free_string(char *ptr);
 ```
 
 要点：
 
-- `Settings` 复用 `AppPaths::load_android_settings()` 那套逻辑——建议把它重命名为
-  `load_mobile_settings()`，iOS 传自己的保存目录。
-- 本地 IP 探测：把 `android_jni.rs::detect_local_ip` 抽到 `src/mobile.rs`，两边共用。
-- 全部 `unsafe extern "C"` 函数都要 `catch_unwind`，否则 Rust panic 会直接终止 App。
+- `Settings` 复用 `AppPaths::load_mobile_settings()`（`load_android_settings()` 保留兼容
+  Android），iOS 强制传入 `"phone"`/`"tablet"`、`Documents/Received` 与端口。
+- `lantoss_ios_note_peer` 构造 `DeviceInfo` 并调用 `AppState::note_discovered`；
+  Bonjour 的 TXT 记录和 IP 地址在 Swift 侧解析后传入。
+- `lantoss_ios_local_info` 返回 JSON 字符串供 Swift 发布 Bonjour TXT 记录，调用方
+  必须用 `lantoss_ios_free_string` 释放。
+- 全部 `unsafe extern "C"` 函数都用 `catch_unwind` 包裹，panic 不会终止 App；参数
+  非法时返回 `-1`/`false` 并写 `out_err`。
+- 单元测试在 host 上以 `cargo test --no-default-features ios::` 运行，覆盖启动、
+  信息读取、非法 Bonjour 记录拒绝、停止和空指针参数。
 
 ### 5.3 `src/lib.rs`
 
 ```rust
 #[cfg(target_os = "android")]
 pub mod android_jni;
-#[cfg(target_os = "ios")]
+// The FFI module is plain std/tokio code, so compile it for host tests too:
+#[cfg(any(target_os = "ios", test))]
 pub mod ios;
+#[cfg(target_os = "macos")]
+pub mod macos;
 ```
 
-### 5.4 Swift 壳（`ios/Sources/`）
+### 5.4 Swift 壳（`ios/LanToss/`）
 
-```swift
-final class LanTossRuntime {
-    static let shared = LanTossRuntime()
-    private(set) var uiPort: Int32 = -1
+实际文件：
 
-    func startIfNeeded() -> Int32 {
-        if uiPort > 0 { return uiPort }
-        let fm = FileManager.default
-        let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let config = documents.appendingPathComponent("config", isDirectory: true)
-        try? fm.createDirectory(at: config, withIntermediateDirectories: true)
+- `LanTossApp.swift`：`@main` AppDelegate 与 Scene 配置；
+- `SceneDelegate.swift`：前台启动、进入后台申请约 30 秒宽限并在到期回调中停止内核；
+- `LanTossRuntime.swift`：持有 Rust 内核，配置目录为
+  `Library/Application Support/LanToss`，接收目录为 `Documents/Received`；
+- `LanTossBonjour.swift`：用 `NetServiceBrowser` / `NetService` 发布并浏览
+  `_lantoss._tcp`，TXT 记录含 `id/alias/type/fp/port/proto/ver`，解析 IPv4 地址后调用
+  `lantoss_ios_note_peer`；
+- `WebViewController.swift`：用 `WKWebView` 加载 `http://127.0.0.1:\(port)/`，注入 JS
+  隐藏选择文件夹按钮、锁定下载目录输入框、隐藏“完成后打开文件夹”，并把
+  对文件操作的「打开文件夹」点击做捕获拦截（并覆盖 `window.openFolder` 兜底），改为
+  原生 `UIDocumentPickerViewController` 导出 `Documents/Received`；同时实现
+  `WKUIDelegate` 的 alert/confirm 弹窗和首次启动的
+  前台运行提示。
 
-        let alias = UIDevice.current.name
-        var err = [CChar](repeating: 0, count: 512)
-        let port = config.path.withCString { c in
-            documents.path.withCString { d in
-                alias.withCString { a in
-                    "phone".withCString { t in
-                        lantoss_ios_start(c, d, a, t, 53317, 53318, &err, 512)
-                    }
-                }
-            }
-        }
-        uiPort = port
-        return port
-    }
-
-    func stop() {
-        guard uiPort > 0 else { return }
-        lantoss_ios_stop()
-        uiPort = -1
-    }
-}
-```
-
-`ViewController` 里用 `WKWebView` 加载 `http://127.0.0.1:\(port)/`，并复用 Android 的
-`MOBILE_JS` 思路隐藏"选择文件夹"按钮。
+配置与权限文件在 `ios/LanToss/Config/`，图标在
+`ios/LanToss/Assets.xcassets/AppIcon.appiconset/`。
 
 ### 5.5 `Info.plist` 关键项
 
@@ -304,36 +258,36 @@ final class LanTossRuntime {
 
 ### 5.6 构建脚本（`ios/build-rust.sh`）
 
+脚本已实现，支持真机 `aarch64-apple-ios`、模拟器 `aarch64-apple-ios-sim` 与
+`x86_64-apple-ios`，会：
+
 ```bash
-#!/usr/bin/env bash
-set -euo pipefail
-cd "$(dirname "$0")/.."
-
-rustup target add aarch64-apple-ios aarch64-apple-ios-sim 2>/dev/null || true
-
-for target in aarch64-apple-ios aarch64-apple-ios-sim; do
-  cargo rustc --release --lib --no-default-features \
-        --target "$target" --crate-type staticlib
-done
-
-mkdir -p ios/Frameworks
-xcodebuild -create-xcframework \
-  -library target/aarch64-apple-ios/release/liblantoss.a \
-  -library target/aarch64-apple-ios-sim/release/liblantoss.a \
-  -output ios/Frameworks/LanToss.xcframework
+./ios/build-rust.sh            # 真机 + 模拟器（生成 ios/Frameworks/LanToss.xcframework）
+./ios/build-rust.sh device     # 仅真机
+./ios/build-rust.sh simulator  # 仅模拟器
 ```
 
-Xcode 侧：把 `LanToss.xcframework` 拖进 target，并在 Build Settings 里补链接
-`Security.framework`（系统随机数）。`aws-lc-sys` 通过 CMake 交叉编译，构建机需安装
-CMake 并选中对应的 iOS SDK；若链接报未定义符号，再补 `-lc++`、`-framework CoreFoundation`。
+- 用 `cargo rustc --release --locked --lib --no-default-features --target ... --crate-type staticlib`
+  构建静态库；
+- 设置 `IPHONEOS_DEPLOYMENT_TARGET=16.0`、`CMAKE_OSX_DEPLOYMENT_TARGET=16.0` 与对应
+  `SDKROOT`（iphoneos / iphonesimulator）；
+- 用 `lipo` 合并模拟器架构，再调用 `xcodebuild -create-xcframework`；
+- Xcode 工程的 **Build Rust core** 阶段以 `ios/build-rust.sh --xcode` 调用它，根据
+  `PLATFORM_NAME`/`ARCHS` 只构建所需平台。
+
+Xcode 工程已显式链接 `LanToss.xcframework`，并在 Build Settings 中链接
+`Security.framework`、`CoreFoundation.framework` 与 `-lc++`。`aws-lc-sys` 通过 CMake
+交叉编译，构建机需安装 CMake 并选中完整 Xcode SDK。`ios/Frameworks/` 与
+`ios/build/` 已在 `.gitignore` 中忽略，不提交构建产物。
 
 ---
 
 ## 6. 文件放在哪、怎么让用户找到
 
-- 接收目录：`Documents/`（Rust 直接写沙盒，无需权限）。
+- 接收目录：`Documents/Received`（Rust 直接写沙盒，无需权限）。
   - 开 `UIFileSharingEnabled` 后，用户能在"文件 → 我的 iPhone → LanToss"里直接看到；
-  - 也可以在接收完成后弹 `UIActivityViewController` 分享。
+  - 顶栏原生按钮与界面里的“打开文件夹”通过 `UIDocumentPickerViewController` 导出
+    `Documents/Received`。
 - 发送：WebView 的 `<input type="file">` 由 WebKit 处理，选中的文件会被复制到临时目录，
   JS 通过 `fetch` 上传到本地服务——**不需要**碰 security-scoped URL。
 - 大文件注意：WebKit 复制会有一次额外磁盘写入，几十 GB 的视频不划算；后续可以考虑
@@ -372,7 +326,7 @@ CMake 并选中对应的 iOS SDK；若链接报未定义符号，再补 `-lc++`�
 
 | 风险 | 影响 | 缓解 |
 | --- | --- | --- |
-| 组播 entitlement 被拒/超时 | 自动发现不可用 | Bonjour 方案（`NWBrowser` + TXT 记录），协议不变 |
+| 组播 entitlement 被拒/超时 | 自动发现不可用 | Bonjour 方案（`NetServiceBrowser` + TXT 记录），协议不变 |
 | 后台无法常驻 | 锁屏/切后台收不到文件 | UI 明示需前台；后台宽限 30 秒收尾 |
 | App Store 4.2 拒审 | 无法上架 | 强化原生能力说明；必要时增加原生文件管理页 |
 | 大文件经 WebKit 复制 | 速度与磁盘占用翻倍 | 后续做原生选择器 + 路径直传 |

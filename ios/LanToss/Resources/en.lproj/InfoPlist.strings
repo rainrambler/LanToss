@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "LanToss needs local network access to discover devices on the same Wi-Fi and transfer files directly between them.";
+"NSPhotoLibraryUsageDescription" = "LanToss lets you choose photos from your library to send to a nearby device on your local network.";

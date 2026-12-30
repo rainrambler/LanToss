@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "LanToss 需要访问本地网络，用于发现同一 Wi-Fi 下的设备并在设备之间直接传输文件。";
+"NSPhotoLibraryUsageDescription" = "LanToss 需要访问照片图库，用于选择要发送给局域网内附近设备的照片。";

@@ -5,7 +5,18 @@
 /dist/
 *.apk
 *.zip
+*.pkg
+*.ipa
+*.xcarchive
 *.log
+
+# iOS / Xcode
+/ios/Frameworks/
+/ios/build/
+/ios/DerivedData/
+/ios/ExportOptions.plist
+xcuserdata/
+*.dSYM
 
 # Android
 /android/local.properties

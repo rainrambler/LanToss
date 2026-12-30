@@ -13,9 +13,9 @@
     <div class="container" style="max-width: 820px;">
       <p><a href="index.html">← LanToss</a></p>
       <h1>LanToss Privacy Policy</h1>
-      <p><strong>Effective date:</strong> 2026-12-20<br>
+      <p><strong>Effective date:</strong> 2026-12-29<br>
          <strong>Developer:</strong> VeriToken<br>
-         <strong>App:</strong> LanToss (Microsoft Store package <code>VeriToken.LanToss</code>)</p>
+         <strong>App:</strong> LanToss (Microsoft Store package <code>VeriToken.LanToss</code>; macOS / iOS App Store bundle <code>com.lantoss.app</code>)</p>
 
       <p>LanToss is a peer-to-peer local-network file transfer tool. We designed it so
       that your files and usage stay on your own devices.</p>
@@ -38,21 +38,32 @@
         <li>a locally generated device identity and TLS certificate, plus the fingerprints
             of peers you have chosen to trust;</li>
         <li>a local history of recent transfers and manually added devices;</li>
-        <li>files you receive, saved to the folder you configured.</li>
+        <li>a security-scoped bookmark on macOS when you choose a custom save folder;</li>
+        <li>files you receive, saved to the folder you configured (on iOS, the app's
+            <code>Documents/Received</code> folder, visible in the Files app as LanToss).</li>
       </ul>
       <p>This information stays on your device and can be removed by uninstalling LanToss
       or deleting its local data.</p>
 
       <h2>Network activity</h2>
       <ul>
-        <li>LanToss uses UDP multicast on the local network to discover other LanToss
-            devices and opens TCP/TLS connections directly to peers on the local network
-            (or to an address you enter manually).</li>
-        <li>LanToss opens a local web interface bound to <code>127.0.0.1</code>.</li>
+        <li>LanToss uses UDP multicast on the local network (when permitted), Bonjour on
+            iOS (<code>_lantoss._tcp</code>), and/or manual IP addresses to discover other
+            LanToss devices, and opens TCP/TLS connections directly to peers on the local
+            network.</li>
+        <li>The post-quantum TLS handshake and all file data stay on the local network;
+            no cloud relay or developer-operated server is involved.</li>
+        <li>LanToss opens a local web interface bound to <code>127.0.0.1</code>, protected
+            by a per-launch token.</li>
         <li>LanToss does not connect to any developer-operated or third-party internet
             service, and it does not transmit data for advertising or analytics.</li>
         <li>Microsoft Store may collect crash or diagnostic information according to your
-            Windows diagnostic data settings. That data is handled by Microsoft, not us.</li>
+            Windows diagnostic data settings, and Apple may collect crash or diagnostic
+            information according to your Apple device analytics settings. That data is
+            handled by Microsoft or Apple, not us.</li>
+        <li>On iOS, LanToss runs only while the app is in the foreground (plus a short
+            system background grace period to finish an in-flight transfer); it does not
+            run a background server.</li>
       </ul>
 
       <h2>Purchases and payments</h2>
@@ -60,18 +71,35 @@
         <li>LanToss for Windows is sold through Microsoft Store as a one-time paid
             app. Purchase, payment processing, refunds, and applicable taxes are
             handled by Microsoft, not by the developer.</li>
+        <li>When LanToss is distributed through the Apple App Store (macOS or iOS),
+            purchase, payment processing, refunds, and applicable taxes are handled
+            by Apple, not by the developer.</li>
         <li>We do not receive or store your payment card details, billing address, or
-            other payment credentials. Microsoft may provide us with order, sales, and
-            payout reports as needed for accounting and tax compliance; Microsoft
-            handles that data under its own privacy statement.</li>
+            other payment credentials. Microsoft or Apple may provide us with order,
+            sales, and payout reports as needed for accounting and tax compliance;
+            they handle that data under their own privacy statements.</li>
         <li>The LanToss app contains no subscriptions, in-app purchases, or
             advertising.</li>
       </ul>
 
       <h2>Permissions</h2>
-      <p>The Windows package declares local-network capabilities so it can discover and
-      transfer files on your LAN. It also uses full-trust desktop execution to provide
-      its native window, system file/folder pickers, tray icon, and file access.</p>
+      <ul>
+        <li><strong>Windows package:</strong> declares local-network capabilities so it
+            can discover and transfer files on your LAN. It also uses full-trust desktop
+            execution to provide its native window, system file/folder pickers, tray icon,
+            and file access.</li>
+        <li><strong>macOS (App Store):</strong> runs in the App Sandbox with network
+            client/server access, read/write access to user-selected files and the
+            Downloads folder, app-scoped bookmarks for a custom save folder, and
+            optionally Apple's Multicast Networking entitlement for LAN discovery. It
+            also asks for Local Network access when required by macOS.</li>
+        <li><strong>iOS:</strong> asks for Local Network access (including Bonjour
+            <code>_lantoss._tcp</code>) to discover devices and transfer files.
+            Photo-library access is requested only when you choose photos through the
+            system file picker; LanToss does not scan your library. Received files are
+            stored in the app's <code>Documents/Received</code> folder and exposed through
+            the Files app so you can view or export them.</li>
+      </ul>
 
       <h2>Children's privacy</h2>
       <p>LanToss does not knowingly collect personal information from anyone, including

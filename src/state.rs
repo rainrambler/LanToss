@@ -1374,8 +1374,22 @@ impl AppState {
         if !dir.exists() {
             bail!("保存目录不存在");
         }
-        open::that(&dir).context("无法打开文件夹")?;
-        Ok(())
+        #[cfg(target_os = "ios")]
+        {
+            // iOS has no shell process for Rust to launch; the Swift shell
+            // opens the Files picker/share sheet from the injected UI button.
+            let _ = dir;
+            Ok(())
+        }
+        #[cfg(not(target_os = "ios"))]
+        {
+            #[cfg(target_os = "macos")]
+            if crate::macos::open_path(&dir).is_ok() {
+                return Ok(());
+            }
+            open::that(&dir).context("无法打开文件夹")?;
+            Ok(())
+        }
     }
 
     pub fn remove_transfer(&self, id: &str) -> Result<()> {

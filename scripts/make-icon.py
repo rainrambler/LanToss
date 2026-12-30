@@ -1,8 +1,9 @@
-"""Regenerate assets/lantoss.ico and assets/lantoss.icns.
+"""Regenerate assets/lantoss.ico, assets/lantoss.icns and store icons.
 
 The artwork mirrors the in-window icon in src/native.rs (dark rounded tile,
 crimson ring and dot), so the executable, taskbar, window and macOS app icons
-stay in sync.
+stay in sync. Opaque 1024px PNGs are also written for the iOS asset catalog and
+the App Store Connect listing.
 
 Usage: python scripts/make-icon.py
 """
@@ -22,6 +23,11 @@ SIZES = (16, 24, 32, 48, 64, 128, 256)
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 OUTPUT = ASSETS / "lantoss.ico"
 ICNS_OUTPUT = ASSETS / "lantoss.icns"
+IOS_APPICON_DIR = (
+    Path(__file__).resolve().parent.parent
+    / "ios/LanToss/Assets.xcassets/AppIcon.appiconset"
+)
+APPSTORE_ICON_DIR = Path(__file__).resolve().parent.parent / "packaging/app-store"
 
 # macOS icons sit on a grid where the artwork covers ~82% of the canvas, so the
 # bundle icon keeps the same optical size as the system and other app icons.
@@ -100,6 +106,58 @@ def render(size: int, padding: float = 0.0) -> bytes:
     return bytes(pixels)
 
 
+def render_opaque(size: int) -> bytes:
+    """Opaque RGB square icon: App Store rejects icons with an alpha channel."""
+    samples = 2 if size > 256 else SUPERSAMPLE
+    step = 1.0 / samples
+    scale = 64.0 / size
+    corner = (10, 10, 12)
+    pixels = bytearray()
+    for y in range(size):
+        for x in range(size):
+            red = green = blue = 0
+            for sy in range(samples):
+                for sx in range(samples):
+                    color = sample(
+                        (x + (sx + 0.5) * step) * scale,
+                        (y + (sy + 0.5) * step) * scale,
+                    )
+                    if color is None:
+                        color = corner
+                    red += color[0]
+                    green += color[1]
+                    blue += color[2]
+            total = samples * samples
+            pixels += bytes((red // total, green // total, blue // total))
+    return bytes(pixels)
+
+
+def write_ios_icons() -> bytes:
+    """Write the single 1024px iOS app icon used by the Xcode asset catalog."""
+    IOS_APPICON_DIR.mkdir(parents=True, exist_ok=True)
+    payload = png_rgb_entry(1024, render_opaque(1024))
+    (IOS_APPICON_DIR / "icon-1024.png").write_bytes(payload)
+    (IOS_APPICON_DIR / "Contents.json").write_text(
+        """{
+  "images" : [
+    {
+      "filename" : "icon-1024.png",
+      "idiom" : "universal",
+      "platform" : "ios",
+      "size" : "1024x1024"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
+""",
+        encoding="utf-8",
+    )
+    return payload
+
+
 def bmp_entry(size: int, rgba: bytes) -> bytes:
     mask_stride = ((size + 31) // 32) * 4
     header = struct.pack(
@@ -130,6 +188,26 @@ def png_entry(size: int, rgba: bytes) -> bytes:
     return (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
+
+
+def png_rgb_entry(size: int, rgb: bytes) -> bytes:
+    """PNG with color type 2 (RGB) and no alpha channel."""
+    def chunk(kind: bytes, payload: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(payload))
+            + kind
+            + payload
+            + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF)
+        )
+
+    stride = size * 3
+    raw = b"".join(b"\x00" + rgb[y * stride : (y + 1) * stride] for y in range(size))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
         + chunk(b"IDAT", zlib.compress(raw, 9))
         + chunk(b"IEND", b"")
     )
@@ -199,3 +277,11 @@ if __name__ == "__main__":
             f"wrote {ICNS_OUTPUT} ({ICNS_OUTPUT.stat().st_size} bytes, "
             "without iconutil; regenerate on macOS for the full icon set)"
         )
+
+    icon_payload = write_ios_icons()
+    print(f"wrote {IOS_APPICON_DIR / 'icon-1024.png'} ({len(icon_payload)} bytes)")
+
+    APPSTORE_ICON_DIR.mkdir(parents=True, exist_ok=True)
+    appstore_icon = APPSTORE_ICON_DIR / "AppIcon-1024.png"
+    appstore_icon.write_bytes(icon_payload)
+    print(f"wrote {appstore_icon} ({len(appstore_icon.read_bytes())} bytes)")
