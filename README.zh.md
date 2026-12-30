@@ -8,7 +8,7 @@
 
 [![Rust](https://img.shields.io/badge/Rust-1.95%2B-0a0a0a?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![License](https://img.shields.io/badge/License-MIT-e5484d.svg)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-2b2b2f)](#平台支持)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-2b2b2f)](#平台支持)
 [![Protocol](https://img.shields.io/badge/protocol-lantoss%2F1-55555c)](docs/PROTOCOL.md)
 [![Post-quantum](https://img.shields.io/badge/post--quantum-ML--KEM--768%20%2B%20ML--DSA--65-e5484d)](docs/POST-QUANTUM.md)
 
@@ -62,7 +62,7 @@ LanToss 是一个用 Rust 编写的跨平台局域网文件传输工具，**默�
 | macOS | ✅ 已实测 | 原生 egui + Web + CLI |
 | Linux | ⚠️ 代码路径相同，未在 CI 验证 | 需要 OpenGL / GTK 等桌面依赖 |
 | Android 8.0+ | ✅ 已实测 | arm64-v8a / x86_64 APK |
-| iOS 16+ | 🚧 方案已就绪，待实现 | Rust 静态库 + Swift 壳 + WKWebView，见 [docs/IOS.md](docs/IOS.md) |
+| iOS 16+ | 🚧 Swift 壳与 Xcode 工程已实现，待 Xcode 构建/签名 | Rust 静态库 + Swift 壳 + WKWebView，见 [docs/APP-STORE.md](docs/APP-STORE.md) 与 [docs/IOS.md](docs/IOS.md) |
 
 Rust **1.95+**，edition 2024。桌面原生界面需要可用的 OpenGL 驱动；后量子 TLS 依赖 CMake 3.20+ 与 C 工具链（`aws-lc-sys`）。
 
@@ -114,6 +114,27 @@ open dist/LanToss.app
 脚本编译 release 版，生成带 `Info.plist`、`assets/lantoss.icns` 图标和 ad-hoc 签名的
 `dist/LanToss.app`；`--no-sign` 跳过签名，`--sign "Developer ID Application: ..."`
 改用开发者证书。首次启动时 macOS 会询问「本地网络」权限，允许后才能在局域网内自动发现设备。
+
+### App Store（macOS 与 iOS）
+
+Mac App Store 版本使用 App Sandbox entitlements（`packaging/macos/`）、隐私清单
+（`packaging/app-store/PrivacyInfo.xcprivacy`）和嵌入的 provisioning profile，并生成
+签名 `.pkg`：
+
+```bash
+./scripts/build-macos-appstore.sh \
+  --team-id TEAMID \
+  --identity "Apple Distribution: Name (TEAMID)" \
+  --installer-identity "3rd Party Mac Developer Installer: Name (TEAMID)" \
+  --profile path/to/LanToss_Mac_App_Store.provisionprofile \
+  --build-number 1
+```
+
+iOS 16+ 的 Swift + WKWebView 壳位于 `ios/`。先运行 `./ios/build-rust.sh` 生成
+`LanToss.xcframework`，再用 Xcode 16+ 打开 `ios/LanToss.xcodeproj` 运行、归档和上传。
+完整签名、沙盒/组播权限、App Review 备注、隐私与出口合规、截图规格和可直接粘贴的
+商店文案见 [docs/APP-STORE.md](docs/APP-STORE.md) 与
+[packaging/app-store/STORE-LISTING.md](packaging/app-store/STORE-LISTING.md)。
 
 默认启动原生 egui 窗口，同时启动本机 Web/API 服务：
 
@@ -287,7 +308,9 @@ Android 构建依赖 Android SDK 36、NDK 28、JDK 17+ 和 Rust Android targets�
 src/
   main.rs          CLI、启动流程、平台分发
   native.rs        eframe/egui 桌面界面
+  macos.rs         macOS AppKit 辅助（Finder 打开、沙盒路径/bookmark）
   android_jni.rs   Android JNI 入口
+  ios.rs           iOS Swift 壳使用的 C ABI
   http.rs          面向设备与本地 UI 的 HTTP 服务
   client.rs        mTLS HTTP 客户端
   state.rs         设备、任务、历史、信任状态
@@ -298,6 +321,8 @@ src/
   i18n.rs          多语言目录运行时（assets/i18n/*.json，build.rs 生成）
   web/             无框架内嵌 Web UI
 android/           Gradle 工程与 Kotlin/Java 外壳
+ios/               Xcode 工程与 Swift/WKWebView 外壳
+packaging/         App Store entitlements、隐私清单与商店资料
 docs/              截图与设计文档
 scripts/           E2E、防火墙辅助脚本
 tests/             集成测试

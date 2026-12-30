@@ -11,6 +11,12 @@ pub mod config;
 pub mod discovery;
 pub mod http;
 pub mod i18n;
+// The FFI module is plain std/tokio code, so compile it for host tests too:
+// `cargo test` exercises the C ABI without needing the iOS SDK.
+#[cfg(any(target_os = "ios", test))]
+pub mod ios;
+#[cfg(target_os = "macos")]
+pub mod macos;
 pub mod model;
 #[cfg(feature = "native")]
 pub mod native;

@@ -41,7 +41,17 @@ impl Default for Settings {
             .and_then(|h| h.into_string().ok())
             .map(|h| normalize_alias(&h))
             .unwrap_or_else(|| "LanToss Device".to_string());
-        let download_dir = dirs::download_dir()
+        let download_base = {
+            #[cfg(target_os = "macos")]
+            {
+                crate::macos::download_dir().or_else(dirs::download_dir)
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                dirs::download_dir()
+            }
+        };
+        let download_dir = download_base
             .or_else(dirs::home_dir)
             .unwrap_or_else(|| PathBuf::from("."))
             .join("LanToss");
@@ -142,6 +152,7 @@ pub struct AppPaths {
     pub trusted: PathBuf,
     pub history: PathBuf,
     pub peers: PathBuf,
+    pub download_dir_bookmark: PathBuf,
 }
 
 impl AppPaths {
@@ -221,34 +232,59 @@ impl AppPaths {
             trusted: root.join("trusted.json"),
             history: root.join("history.json"),
             peers: root.join("peers.json"),
+            download_dir_bookmark: root.join("download_dir.bookmark"),
             root,
         }
     }
 
     pub fn load_settings(&self) -> Result<Settings> {
-        Ok(read_json::<Settings>(&self.settings)
+        let mut settings = read_json::<Settings>(&self.settings)
             .unwrap_or_default()
-            .validate())
+            .validate();
+        // A user-selected save folder loses its Powerbox extension across
+        // launches inside the App Sandbox unless we resolve the bookmark.
+        #[cfg(target_os = "macos")]
+        if crate::macos::is_sandboxed()
+            && let Ok(bookmark) = fs::read(&self.download_dir_bookmark)
+            && let Some(path) = crate::macos::resolve_security_scoped_bookmark(&bookmark)
+        {
+            settings.download_dir = path;
+        }
+        Ok(settings)
     }
 
     pub fn save_settings(&self, settings: &Settings) -> Result<()> {
-        write_json_atomic(&self.settings, settings)
+        write_json_atomic(&self.settings, settings)?;
+        #[cfg(target_os = "macos")]
+        if crate::macos::is_sandboxed() {
+            match crate::macos::create_security_scoped_bookmark(&settings.download_dir) {
+                Some(bookmark) => {
+                    let _ = fs::write(&self.download_dir_bookmark, bookmark);
+                }
+                None => {
+                    let _ = fs::remove_file(&self.download_dir_bookmark);
+                }
+            }
+        }
+        Ok(())
     }
 
-    /// Settings for the Android shell.
+    /// Settings for a mobile shell (Android JNI or iOS C ABI).
     ///
     /// The persisted file owns user preferences (`auto_accept_trusted`,
-    /// `open_folder_on_complete`, alias), while the fields the JNI wrapper must
+    /// `open_folder_on_complete`, alias), while the fields the native shell must
     /// control — ports, save directory, discovery — are forced to what the shell
     /// passes in. Building `Settings` from scratch here used to reset
     /// `auto_accept_trusted` to `false` on every app start, so a device the user
     /// had trusted still had to confirm each transfer.
     ///
     /// `default_alias` (the device model) is only used when no settings file
-    /// exists yet or the saved alias is blank.
-    pub fn load_android_settings(
+    /// exists yet or the saved alias is blank. `default_device_type` is owned by
+    /// the shell on every start (`phone` / `tablet` on iOS).
+    pub fn load_mobile_settings(
         &self,
         default_alias: &str,
+        default_device_type: Option<&str>,
         download_dir: PathBuf,
         port: u16,
         ui_port: u16,
@@ -258,11 +294,27 @@ impl AppPaths {
         if first_run || settings.alias.trim().is_empty() {
             settings.alias = normalize_alias(default_alias);
         }
+        if let Some(device_type) = default_device_type
+            && valid_device_type(device_type)
+        {
+            settings.device_type = device_type.to_string();
+        }
         settings.port = port;
         settings.ui_port = ui_port;
         settings.download_dir = download_dir;
         settings.discovery = true;
         Ok(settings.validate())
+    }
+
+    /// Settings for the Android shell.
+    pub fn load_android_settings(
+        &self,
+        default_alias: &str,
+        download_dir: PathBuf,
+        port: u16,
+        ui_port: u16,
+    ) -> Result<Settings> {
+        self.load_mobile_settings(default_alias, None, download_dir, port, ui_port)
     }
 
     pub fn load_identity(&self) -> Result<Identity> {
@@ -440,5 +492,39 @@ mod tests {
         assert_eq!(settings.alias, "Pixel 9");
         assert!(!settings.auto_accept_trusted);
         assert!(settings.discovery);
+    }
+
+    #[test]
+    fn mobile_settings_apply_shell_device_type() {
+        let (_temp, paths) = temp_paths();
+        let settings = paths
+            .load_mobile_settings(
+                "iPad",
+                Some("tablet"),
+                PathBuf::from("/tmp/LanToss"),
+                53317,
+                53318,
+            )
+            .expect("mobile settings");
+        assert_eq!(settings.alias, "iPad");
+        assert_eq!(settings.device_type, "tablet");
+
+        let saved = Settings {
+            alias: "My iPad".to_string(),
+            device_type: "desktop".to_string(),
+            ..Default::default()
+        };
+        paths.save_settings(&saved).expect("save settings");
+        let settings = paths
+            .load_mobile_settings(
+                "iPad",
+                Some("tablet"),
+                PathBuf::from("/tmp/LanToss"),
+                53317,
+                53318,
+            )
+            .expect("mobile settings");
+        assert_eq!(settings.alias, "My iPad", "用户改过的别名不应被机型覆盖");
+        assert_eq!(settings.device_type, "tablet");
     }
 }

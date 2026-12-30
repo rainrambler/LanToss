@@ -1716,6 +1716,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "jni-sys 0.4.1",
+ "libc",
  "mime_guess",
  "open",
  "percent-encoding",
